@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GAME STORE - ระบบร้านขายไอดีเกมอัตโนมัติ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Kanit & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                        gaming: ['Orbitron', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ตัวแปร CSS สำหรับควบคุมธีมสีหลักแบบ Real-time */
+        :root {
+            --primary-color: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --primary-glow: rgba(139, 92, 246, 0.45);
+            --bg-main: #090d16;
+            --bg-card: #111827;
+            --bg-card-hover: #1f2937;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        html.light-theme {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        .bg-theme { background-color: var(--primary-color) !important; }
+        .bg-theme-hover:hover { background-color: var(--primary-hover) !important; }
+        .text-theme { color: var(--primary-color) !important; }
+        .border-theme { border-color: var(--primary-color) !important; }
+        .shadow-theme { box-shadow: 0 0 20px var(--primary-glow) !important; }
+        
+        .card-surface {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            transition: all 0.25s ease;
+        }
+        .card-surface:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 20px -2px var(--primary-glow);
+        }
+
+        .btn-gaming {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            box-shadow: 0 4px 15px var(--primary-glow);
+            transition: all 0.2s ease;
+        }
+        .btn-gaming:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px var(--primary-glow);
+            filter: brightness(1.1);
+        }
+        .btn-gaming:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-color); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- แถบแจ้งเตือน Toast Container -->
+    <div id="toast-container" class="fixed top-20 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Navbar ด้านบน -->
+    <nav class="sticky top-0 z-40 backdrop-blur-md border-b border-white/10" style="background-color: rgba(17, 24, 39, 0.88);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- โลโก้และชื่อร้าน -->
+                <a id="nav-logo-link" href="#" target="_self" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden border-2 border-theme shadow-theme flex items-center justify-center bg-gray-900">
+                        <img id="nav-logo-img" src="" alt="Logo" class="hidden w-full h-full object-cover group-hover:scale-110 transition-transform" onerror="this.classList.add('hidden'); document.getElementById('nav-logo-fallback').classList.remove('hidden');">
+                        <i id="nav-logo-fallback" class="fa-solid fa-gamepad text-theme text-xl sm:text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 id="nav-store-name" class="text-lg sm:text-xl font-bold tracking-wide text-white font-gaming">GAME STORE</h1>
+                        <div class="flex items-center gap-1.5">
+                            <p class="text-[11px] text-theme font-medium tracking-wider">AUTO ID & GACHA SHOP</p>
+                            <span id="online-sync-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                <span id="online-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span id="online-sync-text">กำลังเชื่อมต่อ...</span>
+                            </span>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- เมนูหลัก (Desktop) -->
+                <div class="hidden md:flex items-center gap-2">
+                    <button onclick="switchPage('store')" id="nav-btn-store" class="nav-item px-4 py-2 rounded-xl text-sm font-medium text-white bg-theme/20 border border-theme transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-store text-theme"></i> หน้าร้านค้า
+                    </button>
+                    <button onclick="switchPage('topup')" id="nav-btn-topup" class="nav-item px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-ticket text-emerald-400"></i> เติมเงิน (ใส่โค้ด)
+                    </button>
+                    <button onclick="switchPage('history')" id="nav-btn-history" class="nav-item px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i> ประวัติการซื้อ/สุ่ม
+                    </button>
+                    <!-- ปุ่มแอดมิน (เห็นเฉพาะแอดมิน) -->
+                    <button onclick="switchPage('admin')" id="nav-btn-admin" class="hidden nav-item px-4 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-rose-600 to-orange-600 shadow-lg hover:brightness-110 transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i> ตั้งค่าหลังบ้าน
+                    </button>
+                </div>
+
+                <!-- ส่วนจัดการสมาชิก / พ้อยคงเหลือ -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div id="auth-guest-box" class="flex items-center gap-2">
+                        <button onclick="openAuthModal('login')" class="px-3 sm:px-4 py-2 rounded-xl text-sm font-medium text-white bg-white/10 hover:bg-white/20 transition-all">
+                            เข้าสู่ระบบ
+                        </button>
+                        <button onclick="openAuthModal('register')" class="px-3 sm:px-4 py-2 rounded-xl text-sm font-medium text-white btn-gaming">
+                            สมัครสมาชิก
+                        </button>
+                    </div>
+
+                    <div id="auth-user-box" class="hidden flex items-center gap-2 sm:gap-3">
+                        <div onclick="switchPage('topup')" class="cursor-pointer px-3 py-1.5 rounded-xl bg-gray-900/90 border border-theme/50 flex items-center gap-2 hover:border-theme transition-all" title="คลิกเพื่อเติมพ้อย">
+                            <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
+                            <span id="user-points-display" class="font-bold text-sm text-white">0</span>
+                            <span class="text-xs text-gray-400 hidden sm:inline">พ้อย</span>
+                            <span class="w-4 h-4 rounded-full bg-theme text-white text-[10px] flex items-center justify-center font-bold">+</span>
+                        </div>
+
+                        <div class="relative">
+                            <button onclick="toggleProfileDropdown()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white text-sm font-medium transition-all">
+                                <div class="w-6 h-6 rounded-full bg-theme flex items-center justify-center text-xs font-bold uppercase" id="user-avatar-initial">U</div>
+                                <span id="user-username-display" class="max-w-[90px] truncate">Username</span>
+                                <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                            </button>
+
+                            <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-gray-900 border border-white/15 shadow-2xl py-2 z-50 animate-fade-in">
+                                <div class="px-4 py-2 border-b border-white/10">
+                                    <p class="text-xs text-gray-400">สถานะบัญชี</p>
+                                    <p id="user-role-badge" class="text-xs font-bold text-theme mt-0.5">สมาชิกทั่วไป</p>
+                                </div>
+                                <button onclick="openChangePasswordModal(); toggleProfileDropdown();" class="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-white/10 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-key text-theme"></i> เปลี่ยนรหัสผ่าน
+                                </button>
+                                <button onclick="switchPage('history'); toggleProfileDropdown();" class="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-white/10 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-bag-shopping text-amber-400"></i> ประวัติการซื้อ/สุ่ม
+                                </button>
+                                <div class="border-t border-white/10 my-1"></div>
+                                <button onclick="logoutUser()" class="w-full text-left px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 font-medium">
+                                    <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- เมนูสำหรับมือถือ -->
+            <div class="flex md:hidden items-center justify-around py-2 border-t border-white/10 gap-1 overflow-x-auto">
+                <button onclick="switchPage('store')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium text-white bg-white/5 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-store text-theme"></i> หน้าร้าน
+                </button>
+                <button onclick="switchPage('topup')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium text-gray-300 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-ticket text-emerald-400"></i> เติมโค้ด
+                </button>
+                <button onclick="switchPage('history')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium text-gray-300 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-clock-rotate-left text-amber-400"></i> ประวัติ
+                </button>
+                <button onclick="switchPage('admin')" id="mobile-nav-btn-admin" class="hidden flex-1 py-1.5 px-2 rounded-lg text-xs font-bold text-white bg-rose-600 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-shield-halved"></i> หลังบ้าน
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- 1. หน้าหน้าร้านค้า (STOREFRONT PAGE)         -->
+        <!-- ========================================== -->
+        <section id="page-store" class="animate-fade-in space-y-8">
+            <!-- แถบต้อนรับ / สถิติร้านค้า -->
+            <div class="card-surface rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-theme opacity-20 blur-3xl pointer-events-none"></div>
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-theme/20 text-theme border border-theme/30 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ระบบส่งไอดี & สุ่มวงล้ออัตโนมัติ
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-bold">ยินดีต้อนรับสู่ <span id="hero-store-name" class="text-theme">GAME STORE</span></h2>
+                        <p class="text-sm opacity-75 mt-1">เลือกซื้อไอดีเกมโดยตรง หรือร่วมสนุกกับวงล้อสุ่มรางวัลสุดคุ้ม รับข้อมูลทันที</p>
+                    </div>
+                    <div class="flex gap-3 w-full md:w-auto">
+                        <div class="flex-1 md:w-28 p-3 rounded-xl bg-black/20 border border-white/10 text-center">
+                            <p class="text-xs opacity-60">หมวดหมู่</p>
+                            <p id="stat-total-cats" class="text-xl font-bold text-theme">0</p>
+                        </div>
+                        <div class="flex-1 md:w-28 p-3 rounded-xl bg-black/20 border border-white/10 text-center">
+                            <p class="text-xs opacity-60">รายการพร้อมขาย</p>
+                            <p id="stat-available-items" class="text-xl font-bold text-emerald-400">0</p>
+                        </div>
+                        <div class="flex-1 md:w-28 p-3 rounded-xl bg-black/20 border border-white/10 text-center">
+                            <p class="text-xs opacity-60">จำหน่ายแล้ว</p>
+                            <p id="stat-sold-items" class="text-xl font-bold text-amber-400">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ส่วนหมวดหมู่สินค้า (Categories Banner Grid) -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-theme"></i> หมวดหมู่สินค้า
+                    </h3>
+                    <button onclick="filterByCategory('all')" id="btn-filter-all" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-theme text-white shadow-theme transition-all">
+                        แสดงทั้งหมด
+                    </button>
+                </div>
+
+                <div id="store-categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- หมวดหมู่จะถูก Render ด้วย JS -->
+                </div>
+            </div>
+
+            <!-- ส่วนรายการสินค้า (Products & Wheels Grid) -->
+            <div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-3 border-b border-white/10">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-gamepad text-theme text-xl"></i>
+                        <h3 id="current-category-title" class="text-lg sm:text-xl font-bold">รายการสินค้าทั้งหมด</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-grow sm:w-56">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input type="text" id="store-search-input" oninput="renderStoreProducts()" placeholder="ค้นหาสินค้าหรือวงล้อ..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-black/20 border border-white/15 text-sm focus:outline-none focus:border-theme">
+                        </div>
+                        <select id="store-type-filter" onchange="renderStoreProducts()" class="px-3 py-2 rounded-xl bg-black/20 border border-white/15 text-sm focus:outline-none focus:border-theme">
+                            <option value="all" class="bg-gray-900">ทุกประเภท</option>
+                            <option value="direct" class="bg-gray-900">ซื้อไอดีโดยตรง</option>
+                            <option value="wheel" class="bg-gray-900">วงล้อสุ่มรางวัล</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="store-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    <!-- สินค้าและวงล้อจะถูก Render ด้วย JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. หน้าเติมเงิน / เติมโค้ด (TOPUP PAGE)      -->
+        <!-- ========================================== -->
+        <section id="page-topup" class="hidden animate-fade-in max-w-xl mx-auto">
+            <div class="card-surface rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-theme"></div>
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 rounded-2xl bg-theme/20 border border-theme text-theme flex items-center justify-center text-3xl mx-auto mb-4 shadow-theme">
+                        <i class="fa-solid fa-ticket"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold">เติมพ้อยด้วยโค้ด (Redeem Code)</h2>
+                    <p class="text-sm opacity-75 mt-1">กรอกรหัสโค้ดที่ได้รับจากแอดมินเพื่อรับพ้อยเข้าบัญชีทันที</p>
+                </div>
+
+                <form onsubmit="handleRedeemCode(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">รหัสโค้ดเติมพ้อย (Redeem Code)</label>
+                        <input type="text" id="redeem-code-input" required placeholder="กรอกรหัสโค้ดที่นี่" class="w-full px-4 py-3.5 rounded-xl bg-black/30 border border-white/15 text-center text-lg font-bold tracking-widest uppercase focus:outline-none focus:border-theme">
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-xl text-white font-bold text-base btn-gaming flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> ยืนยันการเติมโค้ด
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. หน้าประวัติการซื้อ/สุ่ม (HISTORY PAGE)    -->
+        <!-- ========================================== -->
+        <section id="page-history" class="hidden animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-theme"></i> ประวัติการสั่งซื้อ & การสุ่มวงล้อ
+                    </h2>
+                    <p class="text-sm opacity-75">ข้อมูลลับ (ID / Password / Key) ของสินค้าที่ซื้อและรางวัลที่สุ่มได้จะถูกเก็บรักษาไว้ที่นี่</p>
+                </div>
+            </div>
+
+            <div id="purchase-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- รายการประวัติจะถูก Render ด้วย JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. หน้าตั้งค่าหลังบ้าน (ADMIN DASHBOARD)     -->
+        <!-- ========================================== -->
+        <section id="page-admin" class="hidden animate-fade-in space-y-6">
+            <div class="card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-rose-500">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold flex items-center gap-2 text-rose-400">
+                        <i class="fa-solid fa-shield-halved"></i> ระบบจัดการหลังบ้าน (Admin Control Panel)
+                    </h2>
+                    <p class="text-xs sm:text-sm opacity-75">จัดการร้านค้า หมวดหมู่ สินค้าปกติ วงล้อสุ่ม โค้ดเติมเงิน ธีมสี และ Discord Webhook</p>
+                </div>
+                <button onclick="switchPage('store')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium self-start sm:self-auto">
+                    <i class="fa-solid fa-arrow-left"></i> กลับหน้าร้าน
+                </button>
+            </div>
+
+            <!-- แถบเมนูแท็บของ Admin -->
+            <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+                <button onclick="switchAdminTab('general')" id="admin-tab-btn-general" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-theme text-white shadow-theme flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> ตั้งค่าเว็บ & ธีมสี & Webhook
+                </button>
+                <button onclick="switchAdminTab('categories')" id="admin-tab-btn-categories" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 flex items-center gap-2">
+                    <i class="fa-solid fa-folder-plus"></i> จัดการหมวดหมู่
+                </button>
+                <button onclick="switchAdminTab('products')" id="admin-tab-btn-products" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 flex items-center gap-2">
+                    <i class="fa-solid fa-box-open"></i> จัดการสินค้า & วงล้อสุ่ม
+                </button>
+                <button onclick="switchAdminTab('codes')" id="admin-tab-btn-codes" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 flex items-center gap-2">
+                    <i class="fa-solid fa-ticket"></i> จัดการโค้ดเติมเงิน
+                </button>
+                <button onclick="switchAdminTab('logs')" id="admin-tab-btn-logs" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 flex items-center gap-2">
+                    <i class="fa-solid fa-list-check"></i> บันทึกกิจกรรม & บัญชี
+                </button>
+            </div>
+
+            <!-- แท็บ 1: ตั้งค่าทั่วไป, ธีมสี และ Discord Webhook -->
+            <div id="admin-tab-general" class="admin-tab-content grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="card-surface rounded-2xl p-6 space-y-4">
+                    <h3 class="text-lg font-bold border-b border-white/10 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-store text-theme"></i> ข้อมูลร้านค้า & โลโก้
+                    </h3>
+                    <form onsubmit="saveGeneralSettings(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">ชื่อร้านค้า</label>
+                            <input type="text" id="set-store-name" placeholder="ตั้งชื่อร้านค้าของคุณ" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">รูปภาพโลโก้ร้าน (ใส่ URL หรืออัปโหลดไฟล์ด้านล่าง)</label>
+                            <input type="text" id="set-logo-url" placeholder="วางลิงก์รูปภาพโลโก้ หรืออัปโหลดไฟล์" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none mb-2">
+                            <input type="file" accept="image/*" onchange="handleFileToInput(event, 'set-logo-url')" class="text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-theme file:text-white hover:file:brightness-110 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">ลิงก์ URL เมื่อกดคลิกที่โลโก้</label>
+                            <input type="text" id="set-logo-link" placeholder="เช่น # หรือ https://discord.gg/..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                            <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลร้านค้า
+                        </button>
+                    </form>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- ตั้งค่าเฉดสี -->
+                    <div class="card-surface rounded-2xl p-6 space-y-4">
+                        <h3 class="text-lg font-bold border-b border-white/10 pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-palette text-theme"></i> ตั้งค่าเฉดสีเว็บไซต์ (Real-time Theme)
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs opacity-75 mb-1.5">เลือกสีหลักของเว็บไซต์</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="set-theme-color" oninput="previewThemeColor(this.value)" class="w-12 h-10 rounded-lg cursor-pointer bg-transparent border-0">
+                                    <input type="text" id="set-theme-color-hex" oninput="previewThemeColor(this.value)" class="flex-1 px-3 py-2 rounded-xl bg-black/25 border border-white/15 text-sm font-mono uppercase">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs opacity-75 mb-1.5">โหมดพื้นหลัง (Dark / Light)</label>
+                                <select id="set-theme-mode" onchange="previewThemeMode(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:outline-none">
+                                    <option value="dark" class="bg-gray-900">โหมดมืด (Cyber Dark)</option>
+                                    <option value="light" class="bg-gray-900">โหมดสว่าง (Clean Light)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-xs opacity-75 mb-2">ชุดสีแนะนำ (คลิกเพื่อเปลี่ยนทันที):</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="applyPresetColor('#8b5cf6')" class="w-8 h-8 rounded-full bg-[#8b5cf6] border-2 border-white/30 hover:scale-110 transition-transform"></button>
+                                <button type="button" onclick="applyPresetColor('#3b82f6')" class="w-8 h-8 rounded-full bg-[#3b82f6] border-2 border-white/30 hover:scale-110 transition-transform"></button>
+                                <button type="button" onclick="applyPresetColor('#10b981')" class="w-8 h-8 rounded-full bg-[#10b981] border-2 border-white/30 hover:scale-110 transition-transform"></button>
+                                <button type="button" onclick="applyPresetColor('#f43f5e')" class="w-8 h-8 rounded-full bg-[#f43f5e] border-2 border-white/30 hover:scale-110 transition-transform"></button>
+                                <button type="button" onclick="applyPresetColor('#f59e0b')" class="w-8 h-8 rounded-full bg-[#f59e0b] border-2 border-white/30 hover:scale-110 transition-transform"></button>
+                                <button type="button" onclick="applyPresetColor('#ec4899')" class="w-8 h-8 rounded-full bg-[#ec4899] border-2 border-white/30 hover:scale-110 transition-transform"></button>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="saveThemeSettings()" class="w-full py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                            <i class="fa-solid fa-check"></i> บันทึกการตั้งค่าธีมสี
+                        </button>
+                    </div>
+
+                    <!-- ตั้งค่า Discord Webhook -->
+                    <div class="card-surface rounded-2xl p-6 space-y-4">
+                        <h3 class="text-lg font-bold border-b border-white/10 pb-2 flex items-center gap-2">
+                            <i class="fa-brands fa-discord text-[#5865F2]"></i> ระบบแจ้งเตือน Discord Webhook
+                        </h3>
+                        <p class="text-xs opacity-75">ส่งแจ้งเตือนเข้าห้อง Discord ทันทีเมื่อมีคนทำรายการในเว็บไซต์ (หากยังไม่ใส่ ระบบจะข้ามการส่งอย่างเงียบๆ)</p>
+                        <div>
+                            <label class="block text-xs font-medium mb-1">Discord Webhook URL</label>
+                            <input type="url" id="set-webhook-url" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="saveWebhookSettings()" class="flex-1 py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                                <i class="fa-solid fa-floppy-disk"></i> บันทึก Webhook
+                            </button>
+                            <button type="button" onclick="testDiscordWebhook()" class="px-4 py-2.5 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white font-semibold text-sm transition-all">
+                                <i class="fa-solid fa-paper-plane"></i> ทดสอบส่ง
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แท็บ 2: จัดการหมวดหมู่สินค้า -->
+            <div id="admin-tab-categories" class="hidden admin-tab-content grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="card-surface rounded-2xl p-6 h-fit">
+                    <h3 id="cat-form-title" class="text-lg font-bold border-b border-white/10 pb-2 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus text-theme"></i> เพิ่มหมวดหมู่ใหม่
+                    </h3>
+                    <form onsubmit="handleSaveCategory(event)" class="space-y-4">
+                        <input type="hidden" id="edit-cat-id">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">ชื่อหมวดหมู่เกม</label>
+                            <input type="text" id="cat-name-input" required placeholder="เช่น VALORANT, ROBLOX, ROV" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">รูปภาพแบนเนอร์หมวดหมู่ (URL หรืออัปโหลด)</label>
+                            <input type="text" id="cat-banner-input" required placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none mb-2">
+                            <input type="file" accept="image/*" onchange="handleFileToInput(event, 'cat-banner-input')" class="text-xs text-gray-400 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-white/10 file:text-white cursor-pointer">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" class="flex-1 py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                                <i class="fa-solid fa-save"></i> บันทึกหมวดหมู่
+                            </button>
+                            <button type="button" id="btn-cancel-cat-edit" onclick="resetCategoryForm()" class="hidden px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm">
+                                ยกเลิก
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 card-surface rounded-2xl p-6">
+                    <h3 class="text-lg font-bold border-b border-white/10 pb-2 mb-4">รายการหมวดหมู่ทั้งหมด</h3>
+                    <div id="admin-categories-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Render ด้วย JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- แท็บ 3: จัดการสินค้าปกติ & สินค้าวงล้อสุ่ม -->
+            <div id="admin-tab-products" class="hidden admin-tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- ฟอร์มเพิ่มสินค้า (5 คอลัมน์) -->
+                <div class="lg:col-span-5 card-surface rounded-2xl p-6 h-fit">
+                    <h3 id="prod-form-title" class="text-lg font-bold border-b border-white/10 pb-2 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-theme"></i> เพิ่มสินค้าใหม่
+                    </h3>
+
+                    <!-- ตัวเลือกประเภทการเพิ่มสินค้า -->
+                    <div class="mb-4">
+                        <label class="block text-xs font-bold uppercase tracking-wider opacity-75 mb-2">เลือกประเภทการเพิ่มสินค้า</label>
+                        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/30 border border-white/10">
+                            <button type="button" id="btn-type-direct" onclick="switchProductFormType('direct')" class="py-2 px-3 rounded-lg text-xs font-bold bg-theme text-white transition-all flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-tag"></i> สินค้าซื้อปกติ
+                            </button>
+                            <button type="button" id="btn-type-wheel" onclick="switchProductFormType('wheel')" class="py-2 px-3 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition-all flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-dharmachakra"></i> สินค้าแบบวงล้อ
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="product-manage-form" onsubmit="handleSaveProduct(event)" novalidate class="space-y-3.5">
+                        <input type="hidden" id="edit-prod-id">
+                        <input type="hidden" id="prod-type-input" value="direct">
+
+                        <div>
+                            <label class="block text-xs font-medium mb-1">เลือกหมวดหมู่สินค้า</label>
+                            <select id="prod-cat-select" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                                <!-- Options Render ด้วย JS -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label id="lbl-prod-name" class="block text-xs font-medium mb-1">ชื่อสินค้า</label>
+                            <input type="text" id="prod-name-input" placeholder="กรอกชื่อสินค้าหรือชื่อตู้วงล้อ" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label id="lbl-prod-price" class="block text-xs font-medium mb-1">ราคา (พ้อย)</label>
+                            <input type="number" id="prod-price-input" min="0" placeholder="เช่น 100" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label id="lbl-prod-img" class="block text-xs font-medium mb-1">รูปภาพหน้าปก (URL หรืออัปโหลดไฟล์)</label>
+                            <input type="text" id="prod-img-input" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none mb-1.5">
+                            <input type="file" accept="image/*" onchange="handleFileToInput(event, 'prod-img-input')" class="text-xs text-gray-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-white/10 file:text-white cursor-pointer">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium mb-1">รายละเอียดทั่วไป (แสดงให้ลูกค้าเห็นหน้าร้าน)</label>
+                            <textarea id="prod-desc-input" rows="2" placeholder="รายละเอียดเบื้องต้น..." class="w-full px-3.5 py-2 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none"></textarea>
+                        </div>
+
+                        <!-- ส่วนเฉพาะสินค้าซื้อปกติ: ข้อมูลลับตอนได้รับ -->
+                        <div id="direct-secret-box" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                            <label class="block text-xs font-bold text-rose-400 mb-1">
+                                <i class="fa-solid fa-lock"></i> ข้อมูลลับที่จะได้รับตอนซื้อ (เห็นเฉพาะหลังซื้อสำเร็จ)
+                            </label>
+                            <textarea id="prod-secret-input" rows="2" placeholder="ID: ... | PASS: ... | ข้อมูลเข้าเล่น" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-rose-500/30 text-sm font-mono focus:border-rose-400 focus:outline-none"></textarea>
+                        </div>
+
+                        <!-- ส่วนเฉพาะสินค้าแบบวงล้อ: เพิ่มเกลือ & เพิ่มสินค้า/รางวัล -->
+                        <div id="wheel-items-builder" class="hidden space-y-3 pt-2 border-t border-white/10">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-theme"><i class="fa-solid fa-dharmachakra"></i> รายการช่องในวงล้อ (<span id="wheel-draft-count">0</span> ช่อง)</span>
+                            </div>
+
+                            <!-- ปุ่มเลือกเพิ่ม "เกลือ" หรือ "สินค้า/รางวัล" -->
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openWheelSliceForm('salt')" class="py-2 px-3 rounded-xl bg-slate-700/60 hover:bg-slate-600 border border-slate-500/40 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-cube text-slate-300"></i> + เพิ่มเกลือ
+                                </button>
+                                <button type="button" onclick="openWheelSliceForm('prize')" class="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-bold text-amber-300 flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-gift text-amber-400"></i> + เพิ่มสินค้า/รางวัล
+                                </button>
+                            </div>
+
+                            <!-- กล่องฟอร์มย่อยสำหรับเพิ่ม เกลือ หรือ สินค้า เข้าวงล้อ -->
+                            <div id="wheel-slice-subform" class="hidden p-3.5 rounded-xl bg-black/40 border border-theme/40 space-y-2.5 animate-fade-in">
+                                <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+                                    <span id="slice-subform-title" class="text-xs font-bold text-theme">เพิ่มช่องในวงล้อ</span>
+                                    <button type="button" onclick="closeWheelSliceForm()" class="text-xs text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                                </div>
+                                <input type="hidden" id="slice-type-val" value="salt">
+                                <div>
+                                    <label id="lbl-slice-name" class="block text-[11px] mb-1">ชื่อรายการ</label>
+                                    <input type="text" id="slice-name-input" placeholder="เช่น เกลือจ้า หรือ ไอดีแรงก์สูง" class="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs focus:border-theme focus:outline-none">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] mb-1">รูปภาพ (URL/ไม่ใส่ก็ได้)</label>
+                                        <input type="text" id="slice-img-input" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs focus:border-theme focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] mb-1">น้ำหนักโอกาสออก (Weight)</label>
+                                        <input type="number" id="slice-weight-input" min="1" value="10" class="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs focus:border-theme focus:outline-none">
+                                    </div>
+                                </div>
+                                <!-- ช่องข้อมูลลับสำหรับรางวัลในวงล้อ (ซ่อนถ้าเป็นเกลือ) -->
+                                <div id="slice-secret-wrapper">
+                                    <label class="block text-[11px] font-bold text-rose-400 mb-1">
+                                        <i class="fa-solid fa-lock"></i> รายละเอียด/ข้อมูลลับที่จะเห็นเฉพาะตอนสุ่มได้
+                                    </label>
+                                    <textarea id="slice-secret-input" rows="2" placeholder="ID: ... | PASS: ... (เห็นเฉพาะตอนสุ่มได้รางวัลนี้)" class="w-full px-3 py-1.5 rounded-lg bg-black/50 border border-rose-500/40 text-xs font-mono focus:border-rose-400 focus:outline-none"></textarea>
+                                </div>
+                                <button type="button" onclick="addSliceToWheelDraft()" class="w-full py-2 rounded-lg bg-theme text-white text-xs font-bold hover:brightness-110">
+                                    <i class="fa-solid fa-plus"></i> เพิ่มเข้าวงล้อ
+                                </button>
+                            </div>
+
+                            <!-- รายการช่องที่เพิ่มไว้ในวงล้อนี้ -->
+                            <div id="wheel-draft-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                <!-- Render ด้วย JS -->
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                                <i class="fa-solid fa-save"></i> บันทึกข้อมูล
+                            </button>
+                            <button type="button" id="btn-cancel-prod-edit" onclick="resetProductForm()" class="hidden px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm">
+                                ยกเลิก
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- รายการสินค้า & วงล้อทั้งหมดในระบบ (7 คอลัมน์) -->
+                <div class="lg:col-span-7 card-surface rounded-2xl p-6">
+                    <h3 class="text-lg font-bold border-b border-white/10 pb-2 mb-4">รายการสินค้าและวงล้อทั้งหมดในระบบ</h3>
+                    <div id="admin-products-list" class="space-y-3 max-h-[700px] overflow-y-auto pr-1">
+                        <!-- Render ด้วย JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- แท็บ 4: จัดการโค้ดเติมเงิน -->
+            <div id="admin-tab-codes" class="hidden admin-tab-content grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="card-surface rounded-2xl p-6 h-fit">
+                    <h3 class="text-lg font-bold border-b border-white/10 pb-2 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-ticket text-theme"></i> สร้างโค้ดเติมพ้อยใหม่
+                    </h3>
+                    <form onsubmit="handleCreateRedeemCode(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">รหัสโค้ด (Code)</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="new-code-str" required placeholder="เช่น GIFT500" class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm font-mono uppercase focus:border-theme focus:outline-none">
+                                <button type="button" onclick="generateRandomCode()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs">
+                                    <i class="fa-solid fa-dice"></i> สุ่ม
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">จำนวนพ้อยที่จะได้รับ (Points)</label>
+                            <input type="number" id="new-code-points" required min="1" placeholder="เช่น 500" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">จำนวนครั้งที่ใช้ได้สูงสุด (Max Uses)</label>
+                            <input type="number" id="new-code-max" required min="1" value="1" placeholder="เช่น 5" class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-white/15 text-sm focus:border-theme focus:outline-none">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                            <i class="fa-solid fa-plus"></i> สร้างโค้ดเติมพ้อย
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 card-surface rounded-2xl p-6">
+                    <h3 class="text-lg font-bold border-b border-white/10 pb-2 mb-4">รายการโค้ดเติมพ้อยทั้งหมด</h3>
+                    <div id="admin-codes-list" class="space-y-3">
+                        <!-- Render ด้วย JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- แท็บ 5: บันทึกกิจกรรม (Logs) & จัดการบัญชี -->
+            <div id="admin-tab-logs" class="hidden admin-tab-content grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="card-surface rounded-2xl p-6 h-fit space-y-4">
+                    <h3 class="text-lg font-bold border-b border-white/10 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield text-theme"></i> จัดการรหัสผ่าน & ระบบ
+                    </h3>
+                    <p class="text-xs opacity-75">คุณสามารถเปลี่ยนรหัสผ่านของแอดมินได้ทันที หรือล้างข้อมูลทั้งหมดกลับสู่หน้าว่างเริ่มต้น</p>
+                    <button onclick="openChangePasswordModal()" class="w-full py-2.5 rounded-xl text-white font-semibold btn-gaming text-sm">
+                        <i class="fa-solid fa-key"></i> เปลี่ยนรหัสผ่านแอดมิน
+                    </button>
+                    <div class="pt-4 border-t border-white/10">
+                        <button onclick="confirmResetAllData()" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-semibold text-xs transition-all">
+                            <i class="fa-solid fa-triangle-exclamation"></i> ล้างข้อมูลทั้งหมด (กลับสู่ค่าเริ่มต้นว่างเปล่า)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 card-surface rounded-2xl p-6">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-2 mb-4">
+                        <h3 class="text-lg font-bold">ประวัติการทำงานในระบบ (System Activity Logs)</h3>
+                        <button onclick="clearSystemLogs()" class="text-xs text-rose-400 hover:underline">ล้างประวัติ Log</button>
+                    </div>
+                    <div id="admin-logs-list" class="space-y-2 max-h-[450px] overflow-y-auto pr-1 text-xs font-mono">
+                        <!-- Render ด้วย JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-6 mt-12 text-center text-xs opacity-60">
+        <p>© 2026 <span id="footer-store-name">GAME STORE</span> - ระบบร้านค้าอัตโนมัติ 24 ชั่วโมง</p>
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT LOGIC (ONLINE REAL-TIME FIRESTORE + LEGACY FALLBACK)          -->
+    <!-- ========================================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const STORAGE_KEY = 'CLEAN_GAME_STORE_DB_V2';
+        const SESSION_KEY = 'CLEAN_GAME_STORE_SESSION_V2';
+
+        // ข้อมูลเริ่มต้นแบบสะอาด (Clean State - ไม่มีหมวดหมู่ ไม่มีสินค้า ไม่มีโค้ดใดๆ ทั้งสิ้น)
+        const DEFAULT_DB = {
+            settings: {
+                storeName: 'GAME STORE',
+                logoUrl: '',
+                logoLink: '#',
+                themeColor: '#8b5cf6',
+                themeMode: 'dark',
+                webhookUrl: ''
+            },
+            users: [
+                {
+                    id: 'u_admin',
+                    username: 'admin',
+                    password: '16252',
+                    role: 'admin',
+                    points: 0,
+                    createdAt: new Date().toISOString()
+                }
+            ],
+            categories: [],
+            products: [], // เก็บทั้ง type: 'direct' และ type: 'wheel'
+            redeemCodes: [],
+            purchases: [], // เก็บประวัติการซื้อสินค้าปกติ, การสุ่มได้รางวัล และสุ่มได้เกลือ
+            logs: []
+        };
+
+        let db = loadLocalDatabase();
+        let currentUser = loadSession();
+        let selectedCategoryFilter = 'all';
+
+        // ตัวแปรชั่วคราวสำหรับจัดการฟอร์มสร้าง/แก้ไขวงล้อในหลังบ้าน
+        let wheelDraftSlices = [];
+
+        // ตัวแปรสำหรับหน้าเล่นวงล้อสุ่มของลูกค้า
+        let activeWheelProduct = null;
+        let currentWheelAngle = 0;
+        let isWheelSpinning = false;
+
+        // ตัวแปรสำหรับฐานข้อมูลออนไลน์ (Firebase Firestore)
+        let firestoreDb = null;
+        let storeDocRef = null;
+        let isOnlineMode = false;
+        let isApplyingRemoteSnapshot = false;
+
+        function updateSyncStatusUI(status) {
+            const badge = document.getElementById('online-sync-badge');
+            const dot = document.getElementById('online-sync-dot');
+            const text = document.getElementById('online-sync-text');
+            if (!badge || !dot || !text) return;
+
+            if (status === 'online') {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                text.textContent = 'ออนไลน์ Real-time';
+            } else if (status === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping';
+                text.textContent = 'กำลังซิงก์...';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                text.textContent = 'โหมดออฟไลน์';
+            }
+        }
+
+        function normalizeDbStructure(rawData) {
+            const base = JSON.parse(JSON.stringify(DEFAULT_DB));
+            if (!rawData || typeof rawData !== 'object') return base;
+            const merged = {
+                ...base,
+                ...rawData,
+                settings: { ...base.settings, ...(rawData.settings || {}) },
+                users: Array.isArray(rawData.users) && rawData.users.length > 0 ? rawData.users : base.users,
+                categories: Array.isArray(rawData.categories) ? rawData.categories : [],
+                products: Array.isArray(rawData.products) ? rawData.products : [],
+                redeemCodes: Array.isArray(rawData.redeemCodes) ? rawData.redeemCodes : [],
+                purchases: Array.isArray(rawData.purchases) ? rawData.purchases : [],
+                logs: Array.isArray(rawData.logs) ? rawData.logs : []
+            };
+            // รับประกันว่ามีบัญชีแอดมินเริ่มต้นเสมอหากถูกลบโดยไม่ตั้งใจ
+            if (!merged.users.some(u => u.id === 'u_admin' || u.role === 'admin')) {
+                merged.users.unshift(base.users[0]);
+            }
+            return merged;
+        }
+
+        function rerenderAllActiveViews() {
+            applyThemeAndSettings();
+            if (currentUser) {
+                const updatedUser = db.users.find(u => u.id === currentUser.id);
+                if (updatedUser) {
+                    currentUser = updatedUser;
+                } else {
+                    saveSession(null);
+                }
+            }
+            updateAuthUI();
+            syncProductCategoryDropdown();
+            renderStoreCategories();
+            renderStoreProducts();
+            renderPurchaseHistory();
+            if (document.getElementById('page-admin') && !document.getElementById('page-admin').classList.contains('hidden')) {
+                refreshAdminAllViews();
+            }
+            if (activeWheelProduct && !isWheelSpinning) {
+                const freshWheel = db.products.find(p => p.id === activeWheelProduct.id && p.type === 'wheel');
+                if (freshWheel) {
+                    activeWheelProduct = freshWheel;
+                    refreshWheelModalState();
+                    drawGachaWheel(currentWheelAngle);
+                }
+            }
+        }
+
+        async function initOnlineSync() {
+            if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                updateSyncStatusUI('offline');
+                return;
+            }
+            try {
+                const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                if (!auth.currentUser) {
+                    updateSyncStatusUI('offline');
+                    return;
+                }
+
+                firestoreDb = getFirestore(app);
+                storeDocRef = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'gameStoreState', 'main');
+                isOnlineMode = true;
+                updateSyncStatusUI('online');
+
+                onSnapshot(
+                    storeDocRef,
+                    async (snap) => {
+                        if (!snap.exists()) {
+                            // สร้างเอกสารหลักบนคลาวด์ครั้งแรกจากสถานะปัจจุบัน
+                            const initialPayload = normalizeDbStructure(db);
+                            await setDoc(storeDocRef, { payload: JSON.stringify(initialPayload), updatedAt: Date.now() });
+                            return;
+                        }
+                        const data = snap.data();
+                        if (!data || !data.payload) return;
+                        try {
+                            isApplyingRemoteSnapshot = true;
+                            const parsed = JSON.parse(data.payload);
+                            db = normalizeDbStructure(parsed);
+                            try {
+                                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                            } catch (e) {}
+                            rerenderAllActiveViews();
+                            updateSyncStatusUI('online');
+                        } catch (parseErr) {
+                            console.error('Failed to parse remote store payload:', parseErr);
+                        } finally {
+                            isApplyingRemoteSnapshot = false;
+                        }
+                    },
+                    (err) => {
+                        console.error('Firestore onSnapshot error:', err);
+                        isOnlineMode = false;
+                        updateSyncStatusUI('offline');
+                    }
+                );
+            } catch (err) {
+                console.error('Firebase initialization failed:', err);
+                isOnlineMode = false;
+                updateSyncStatusUI('offline');
+            }
+        }
+
+        // ==========================================
+        // 1. ระบบฐานข้อมูล (Online Real-time + LocalStorage Fallback)
+        // ==========================================
+        function loadLocalDatabase() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    const clean = JSON.parse(JSON.stringify(DEFAULT_DB));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+                    return clean;
+                }
+                return normalizeDbStructure(JSON.parse(raw));
+            } catch (e) {
+                return JSON.parse(JSON.stringify(DEFAULT_DB));
+            }
+        }
+
+        function saveDatabase() {
+            const normalized = normalizeDbStructure(db);
+            db = normalized;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            } catch (e) {
+                showToast('พื้นที่จัดเก็บในเครื่องเต็ม! แนะนำให้ใช้ลิงก์รูปภาพแทนการอัปโหลดไฟล์ใหญ่', 'error');
+            }
+
+            if (isOnlineMode && storeDocRef && !isApplyingRemoteSnapshot) {
+                updateSyncStatusUI('syncing');
+                setDoc(storeDocRef, {
+                    payload: JSON.stringify(normalized),
+                    updatedAt: Date.now()
+                })
+                    .then(() => updateSyncStatusUI('online'))
+                    .catch((err) => {
+                        console.error('Failed to sync to cloud:', err);
+                        updateSyncStatusUI('offline');
+                        showToast('ซิงก์ข้อมูลออนไลน์ขัดข้อง กรุณาตรวจสอบการเชื่อมต่อ', 'warning');
+                    });
+            }
+        }
+
+        function loadSession() {
+            try {
+                const userId = localStorage.getItem(SESSION_KEY);
+                if (!userId) return null;
+                return db.users.find(u => u.id === userId) || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveSession(user) {
+            currentUser = user;
+            if (user) {
+                localStorage.setItem(SESSION_KEY, user.id);
+            } else {
+                localStorage.removeItem(SESSION_KEY);
+            }
+        }
+
+        // ==========================================
+        // 2. ระบบแจ้งเตือน Toast & Discord Webhook
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600/95 border-emerald-400 text-white',
+                error: 'bg-rose-600/95 border-rose-400 text-white',
+                warning: 'bg-amber-600/95 border-amber-400 text-white',
+                info: 'bg-gray-900/95 border-theme text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function sendDiscordLog(title, description, colorHex = 9133302) {
+            const actor = currentUser ? `${currentUser.username} (${currentUser.role})` : 'Guest';
+            const timeStr = new Date().toLocaleString('th-TH');
+            db.logs.unshift({
+                id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title,
+                description,
+                actor,
+                time: timeStr
+            });
+            if (db.logs.length > 200) db.logs.length = 200;
+            saveDatabase();
+            if (document.getElementById('admin-logs-list')) renderAdminLogs();
+
+            const url = (db.settings.webhookUrl || '').trim();
+            if (!url) return;
+            try {
+                fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: db.settings.storeName || 'GAME STORE',
+                        embeds: [{
+                            title: title,
+                            description: description,
+                            color: colorHex,
+                            fields: [
+                                { name: 'ผู้ทำรายการ', value: actor, inline: true },
+                                { name: 'เวลา', value: timeStr, inline: true }
+                            ]
+                        }]
+                    })
+                }).catch(() => {});
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 3. ระบบธีมสี การตั้งค่า และ Navigation
+        // ==========================================
+        function hexToRgba(hex, alpha) {
+            const clean = hex.replace('#', '');
+            if (clean.length !== 6) return `rgba(139, 92, 246, ${alpha})`;
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function applyThemeAndSettings() {
+            const s = db.settings;
+            document.documentElement.style.setProperty('--primary-color', s.themeColor);
+            document.documentElement.style.setProperty('--primary-hover', s.themeColor);
+            document.documentElement.style.setProperty('--primary-glow', hexToRgba(s.themeColor, 0.45));
+
+            if (s.themeMode === 'light') {
+                document.documentElement.classList.add('light-theme');
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.remove('light-theme');
+                document.documentElement.classList.add('dark');
+            }
+
+            const name = s.storeName || 'GAME STORE';
+            document.title = `${name} - ระบบร้านขายไอดีเกมอัตโนมัติ`;
+            document.getElementById('nav-store-name').textContent = name;
+            document.getElementById('hero-store-name').textContent = name;
+            document.getElementById('footer-store-name').textContent = name;
+
+            const logoImg = document.getElementById('nav-logo-img');
+            const logoFallback = document.getElementById('nav-logo-fallback');
+            const logoLink = document.getElementById('nav-logo-link');
+            logoLink.href = s.logoLink || '#';
+            logoLink.target = (s.logoLink && s.logoLink !== '#') ? '_blank' : '_self';
+
+            if (s.logoUrl && s.logoUrl.trim() !== '') {
+                logoImg.src = s.logoUrl;
+                logoImg.classList.remove('hidden');
+                logoFallback.classList.add('hidden');
+            } else {
+                logoImg.classList.add('hidden');
+                logoFallback.classList.remove('hidden');
+            }
+
+            // ซิงก์ค่าลงฟอร์มตั้งค่าแอดมิน
+            const setStoreName = document.getElementById('set-store-name');
+            if (setStoreName) {
+                setStoreName.value = s.storeName || '';
+                document.getElementById('set-logo-url').value = s.logoUrl || '';
+                document.getElementById('set-logo-link').value = s.logoLink || '#';
+                document.getElementById('set-theme-color').value = s.themeColor || '#8b5cf6';
+                document.getElementById('set-theme-color-hex').value = s.themeColor || '#8b5cf6';
+                document.getElementById('set-theme-mode').value = s.themeMode || 'dark';
+                document.getElementById('set-webhook-url').value = s.webhookUrl || '';
+            }
+        }
+
+        function handleFileToInput(event, targetInputId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(targetInputId).value = e.target.result;
+                showToast('อัปโหลดรูปภาพเรียบร้อยแล้ว', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function switchPage(pageName) {
+            if (pageName === 'admin' && (!currentUser || currentUser.role !== 'admin')) {
+                showToast('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่เข้าถึงได้', 'error');
+                return;
+            }
+            ['store', 'topup', 'history', 'admin'].forEach(p => {
+                const el = document.getElementById(`page-${p}`);
+                if (el) el.classList.toggle('hidden', p !== pageName);
+            });
+
+            if (pageName === 'store') {
+                renderStoreCategories();
+                renderStoreProducts();
+            } else if (pageName === 'history') {
+                renderPurchaseHistory();
+            } else if (pageName === 'admin') {
+                refreshAdminAllViews();
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            ['general', 'categories', 'products', 'codes', 'logs'].forEach(t => {
+                const content = document.getElementById(`admin-tab-${t}`);
+                const btn = document.getElementById(`admin-tab-btn-${t}`);
+                if (content) content.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    if (t === tabName) {
+                        btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-theme text-white shadow-theme flex items-center gap-2';
+                    } else {
+                        btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-medium bg-white/5 hover:bg-white/10 flex items-center gap-2';
+                    }
+                }
+            });
+            if (tabName === 'products') {
+                syncProductCategoryDropdown();
+                renderAdminProducts();
+            } else if (tabName === 'categories') {
+                renderAdminCategories();
+            } else if (tabName === 'codes') {
+                renderAdminCodes();
+            } else if (tabName === 'logs') {
+                renderAdminLogs();
+            }
+        }
+
+        function refreshAdminAllViews() {
+            syncProductCategoryDropdown();
+            renderAdminCategories();
+            renderAdminProducts();
+            renderAdminCodes();
+            renderAdminLogs();
+        }
+
+        // ==========================================
+        // 4. ระบบสมาชิก (Login / Register / Password)
+        // ==========================================
+        function updateAuthUI() {
+            const guestBox = document.getElementById('auth-guest-box');
+            const userBox = document.getElementById('auth-user-box');
+            const adminBtn = document.getElementById('nav-btn-admin');
+            const mobileAdminBtn = document.getElementById('mobile-nav-btn-admin');
+
+            if (currentUser) {
+                // อัปเดตข้อมูลล่าสุดจาก db.users
+                const fresh = db.users.find(u => u.id === currentUser.id);
+                if (fresh) currentUser = fresh;
+
+                guestBox.classList.add('hidden');
+                userBox.classList.remove('hidden');
+                document.getElementById('user-username-display').textContent = currentUser.username;
+                document.getElementById('user-avatar-initial').textContent = currentUser.username.charAt(0).toUpperCase();
+                document.getElementById('user-points-display').textContent = Number(currentUser.points || 0).toLocaleString();
+                document.getElementById('user-role-badge').textContent = currentUser.role === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'สมาชิกทั่วไป';
+
+                const isAdmin = currentUser.role === 'admin';
+                adminBtn.classList.toggle('hidden', !isAdmin);
+                mobileAdminBtn.classList.toggle('hidden', !isAdmin);
+            } else {
+                guestBox.classList.remove('hidden');
+                userBox.classList.add('hidden');
+                adminBtn.classList.add('hidden');
+                mobileAdminBtn.classList.add('hidden');
+            }
+        }
+
+        function openAuthModal(mode = 'login') {
+            switchAuthTab(mode);
+            document.getElementById('modal-auth').classList.remove('hidden');
+        }
+
+        function switchAuthTab(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+            document.getElementById('form-register').classList.toggle('hidden', isLogin);
+            document.getElementById('tab-login-btn').className = isLogin
+                ? 'flex-1 py-2 rounded-lg text-sm font-bold bg-theme text-white transition-all'
+                : 'flex-1 py-2 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition-all';
+            document.getElementById('tab-register-btn').className = !isLogin
+                ? 'flex-1 py-2 rounded-lg text-sm font-bold bg-theme text-white transition-all'
+                : 'flex-1 py-2 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition-all';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const user = db.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+            if (!user) {
+                showToast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+                return;
+            }
+            saveSession(user);
+            updateAuthUI();
+            closeModal('modal-auth');
+            document.getElementById('login-password').value = '';
+            showToast(`ยินดีต้อนรับคุณ ${user.username}`, 'success');
+            sendDiscordLog('เข้าสู่ระบบ', `ผู้ใช้ **${user.username}** ได้เข้าสู่ระบบ`, 3447003);
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-password-confirm').value;
+
+            if (password !== confirm) {
+                showToast('รหัสผ่านทั้งสองช่องไม่ตรงกัน', 'error');
+                return;
+            }
+            if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast('ชื่อผู้ใช้นี้มีคนใช้งานแล้ว', 'error');
+                return;
+            }
+            const newUser = {
+                id: 'u_' + Date.now(),
+                username,
+                password,
+                role: 'member',
+                points: 0,
+                createdAt: new Date().toISOString()
+            };
+            db.users.push(newUser);
+            saveDatabase();
+            saveSession(newUser);
+            updateAuthUI();
+            closeModal('modal-auth');
+            e.target.reset();
+            showToast('สมัครสมาชิกสำเร็จ!', 'success');
+            sendDiscordLog('สมัครสมาชิกใหม่', `สมาชิกใหม่ชื่อ **${username}**`, 3066993);
+        }
+
+        function logoutUser() {
+            const name = currentUser ? currentUser.username : '';
+            saveSession(null);
+            updateAuthUI();
+            switchPage('store');
+            showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+            if (name) sendDiscordLog('ออกจากระบบ', `ผู้ใช้ **${name}** ออกจากระบบ`, 9807270);
+        }
+
+        function toggleProfileDropdown() {
+            document.getElementById('profile-dropdown').classList.toggle('hidden');
+        }
+
+        function openChangePasswordModal() {
+            if (!currentUser) return;
+            document.getElementById('cp-old-pass').value = '';
+            document.getElementById('cp-new-pass').value = '';
+            document.getElementById('cp-confirm-pass').value = '';
+            document.getElementById('modal-change-password').classList.remove('hidden');
+        }
+
+        function handleChangePassword(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const oldPass = document.getElementById('cp-old-pass').value;
+            const newPass = document.getElementById('cp-new-pass').value;
+            const confirmPass = document.getElementById('cp-confirm-pass').value;
+
+            if (currentUser.password !== oldPass) {
+                showToast('รหัสผ่านเดิมไม่ถูกต้อง', 'error');
+                return;
+            }
+            if (newPass !== confirmPass) {
+                showToast('รหัสผ่านใหม่ไม่ตรงกัน', 'error');
+                return;
+            }
+            const userRef = db.users.find(u => u.id === currentUser.id);
+            if (userRef) {
+                userRef.password = newPass;
+                saveDatabase();
+                saveSession(userRef);
+            }
+            closeModal('modal-change-password');
+            showToast('เปลี่ยนรหัสผ่านสำเร็จ!', 'success');
+            sendDiscordLog('เปลี่ยนรหัสผ่าน', `ผู้ใช้ **${currentUser.username}** ได้เปลี่ยนรหัสผ่าน`, 15105570);
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        // ==========================================
+        // 5. การตั้งค่าหลังบ้าน (General, Theme, Webhook)
+        // ==========================================
+        function saveGeneralSettings(e) {
+            e.preventDefault();
+            db.settings.storeName = document.getElementById('set-store-name').value.trim() || 'GAME STORE';
+            db.settings.logoUrl = document.getElementById('set-logo-url').value.trim();
+            db.settings.logoLink = document.getElementById('set-logo-link').value.trim() || '#';
+            saveDatabase();
+            applyThemeAndSettings();
+            showToast('บันทึกข้อมูลร้านค้าเรียบร้อยแล้ว', 'success');
+            sendDiscordLog('อัปเดตข้อมูลร้านค้า', `เปลี่ยนชื่อร้านเป็น **${db.settings.storeName}**`, 3447003);
+        }
+
+        function previewThemeColor(color) {
+            if (!/^#[0-9A-Fa-f]{6}$/.test(color)) return;
+            document.getElementById('set-theme-color').value = color;
+            document.getElementById('set-theme-color-hex').value = color.toUpperCase();
+            document.documentElement.style.setProperty('--primary-color', color);
+            document.documentElement.style.setProperty('--primary-hover', color);
+            document.documentElement.style.setProperty('--primary-glow', hexToRgba(color, 0.45));
+        }
+
+        function applyPresetColor(color) {
+            previewThemeColor(color);
+        }
+
+        function previewThemeMode(mode) {
+            if (mode === 'light') {
+                document.documentElement.classList.add('light-theme');
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.remove('light-theme');
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function saveThemeSettings() {
+            const color = document.getElementById('set-theme-color-hex').value.trim();
+            const mode = document.getElementById('set-theme-mode').value;
+            if (/^#[0-9A-Fa-f]{6}$/.test(color)) {
+                db.settings.themeColor = color;
+            }
+            db.settings.themeMode = mode;
+            saveDatabase();
+            applyThemeAndSettings();
+            showToast('บันทึกการตั้งค่าธีมสีเรียบร้อยแล้ว', 'success');
+            sendDiscordLog('เปลี่ยนธีมสีเว็บไซต์', `สีหลัก: \`${db.settings.themeColor}\` | โหมด: \`${mode}\``, 10181046);
+        }
+
+        function saveWebhookSettings() {
+            db.settings.webhookUrl = document.getElementById('set-webhook-url').value.trim();
+            saveDatabase();
+            showToast('บันทึก Discord Webhook เรียบร้อยแล้ว', 'success');
+        }
+
+        function testDiscordWebhook() {
+            const url = document.getElementById('set-webhook-url').value.trim();
+            if (!url) {
+                showToast('กรุณากรอก Webhook URL ก่อนทดสอบ', 'warning');
+                return;
+            }
+            db.settings.webhookUrl = url;
+            saveDatabase();
+            sendDiscordLog('ทดสอบการเชื่อมต่อ Webhook', 'ระบบแจ้งเตือนร้านค้าทำงานปกติ!', 3066993);
+            showToast('ส่งข้อความทดสอบไปยัง Discord แล้ว', 'success');
+        }
+
+        // ==========================================
+        // 6. จัดการหมวดหมู่สินค้า (Categories)
+        // ==========================================
+        function handleSaveCategory(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-cat-id').value;
+            const name = document.getElementById('cat-name-input').value.trim();
+            const banner = document.getElementById('cat-banner-input').value.trim();
+
+            if (!name) {
+                showToast('กรุณากรอกชื่อหมวดหมู่', 'error');
+                return;
+            }
+
+            if (editId) {
+                const cat = db.categories.find(c => c.id === editId);
+                if (cat) {
+                    cat.name = name;
+                    cat.banner = banner;
+                    showToast('แก้ไขหมวดหมู่เรียบร้อยแล้ว', 'success');
+                    sendDiscordLog('แก้ไขหมวดหมู่สินค้า', `แก้ไขหมวดหมู่ **${name}**`, 15105570);
+                }
+            } else {
+                db.categories.push({
+                    id: 'cat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    banner
+                });
+                showToast(`เพิ่มหมวดหมู่ "${name}" เรียบร้อยแล้ว`, 'success');
+                sendDiscordLog('เพิ่มหมวดหมู่สินค้าใหม่', `เพิ่มหมวดหมู่ **${name}**`, 3066993);
+            }
+
+            saveDatabase();
+            resetCategoryForm();
+            renderAdminCategories();
+            syncProductCategoryDropdown();
+            renderStoreCategories();
+        }
+
+        function editCategory(id) {
+            const cat = db.categories.find(c => c.id === id);
+            if (!cat) return;
+            document.getElementById('edit-cat-id').value = cat.id;
+            document.getElementById('cat-name-input').value = cat.name;
+            document.getElementById('cat-banner-input').value = cat.banner;
+            document.getElementById('cat-form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> แก้ไขหมวดหมู่`;
+            document.getElementById('btn-cancel-cat-edit').classList.remove('hidden');
+        }
+
+        function resetCategoryForm() {
+            document.getElementById('edit-cat-id').value = '';
+            document.getElementById('cat-name-input').value = '';
+            document.getElementById('cat-banner-input').value = '';
+            document.getElementById('cat-form-title').innerHTML = `<i class="fa-solid fa-folder-plus text-theme"></i> เพิ่มหมวดหมู่ใหม่`;
+            document.getElementById('btn-cancel-cat-edit').classList.add('hidden');
+        }
+
+        function deleteCategory(id) {
+            const cat = db.categories.find(c => c.id === id);
+            if (!cat) return;
+            openGenericConfirm('ลบหมวดหมู่สินค้า?', `คุณต้องการลบหมวดหมู่ "${cat.name}" และสินค้าทั้งหมดในหมวดหมู่นี้ใช่หรือไม่?`, () => {
+                db.categories = db.categories.filter(c => c.id !== id);
+                db.products = db.products.filter(p => p.categoryId !== id);
+                saveDatabase();
+                renderAdminCategories();
+                syncProductCategoryDropdown();
+                renderAdminProducts();
+                renderStoreCategories();
+                renderStoreProducts();
+                showToast('ลบหมวดหมู่เรียบร้อยแล้ว', 'info');
+                sendDiscordLog('ลบหมวดหมู่สินค้า', `ลบหมวดหมู่ **${cat.name}**`, 15158332);
+            });
+        }
+
+        function renderAdminCategories() {
+            const container = document.getElementById('admin-categories-list');
+            if (!container) return;
+            if (db.categories.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-8 opacity-60 text-sm">ยังไม่มีหมวดหมู่สินค้า กรุณาเพิ่มหมวดหมู่ทางด้านซ้าย</div>`;
+                return;
+            }
+            container.innerHTML = db.categories.map(cat => {
+                const count = db.products.filter(p => p.categoryId === cat.id).length;
+                return `
+                    <div class="rounded-xl overflow-hidden bg-black/30 border border-white/10 flex flex-col">
+                        <img src="${escapeHtml(cat.banner)}" alt="${escapeHtml(cat.name)}" class="w-full h-28 object-cover" onerror="this.src='https://placehold.co/600x250/1e293b/ffffff?text=${encodeURIComponent(cat.name)}'">
+                        <div class="p-3 flex items-center justify-between gap-2">
+                            <div>
+                                <h4 class="font-bold text-sm">${escapeHtml(cat.name)}</h4>
+                                <p class="text-[11px] opacity-60">${count} รายการในหมวดหมู่นี้</p>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button onclick="editCategory('${cat.id}')" class="p-2 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500 hover:text-white text-xs" title="แก้ไข">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button onclick="deleteCategory('${cat.id}')" class="p-2 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white text-xs" title="ลบ">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 7. จัดการสินค้าซื้อปกติ & วงล้อสุ่ม (Fixed!)
+        // ==========================================
+        function syncProductCategoryDropdown() {
+            const select = document.getElementById('prod-cat-select');
+            if (!select) return;
+            const currentVal = select.value;
+            if (db.categories.length === 0) {
+                select.innerHTML = `<option value="" class="bg-gray-900">-- กรุณาสร้างหมวดหมู่สินค้าก่อน --</option>`;
+                return;
+            }
+            select.innerHTML = db.categories.map(cat =>
+                `<option value="${cat.id}" class="bg-gray-900">${escapeHtml(cat.name)}</option>`
+            ).join('');
+
+            if (currentVal && db.categories.some(c => c.id === currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = db.categories[0].id;
+            }
+        }
+
+        function switchProductFormType(type) {
+            document.getElementById('prod-type-input').value = type;
+            const isDirect = type === 'direct';
+
+            document.getElementById('btn-type-direct').className = isDirect
+                ? 'py-2 px-3 rounded-lg text-xs font-bold bg-theme text-white transition-all flex items-center justify-center gap-1.5'
+                : 'py-2 px-3 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition-all flex items-center justify-center gap-1.5';
+
+            document.getElementById('btn-type-wheel').className = !isDirect
+                ? 'py-2 px-3 rounded-lg text-xs font-bold bg-theme text-white transition-all flex items-center justify-center gap-1.5'
+                : 'py-2 px-3 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition-all flex items-center justify-center gap-1.5';
+
+            document.getElementById('direct-secret-box').classList.toggle('hidden', !isDirect);
+            document.getElementById('wheel-items-builder').classList.toggle('hidden', isDirect);
+
+            document.getElementById('lbl-prod-name').textContent = isDirect ? 'ชื่อสินค้า' : 'ชื่อตู้วงล้อสุ่ม';
+            document.getElementById('lbl-prod-price').textContent = isDirect ? 'ราคาสินค้า (พ้อย)' : 'ค่าสุ่มต่อ 1 ครั้ง (พ้อย)';
+        }
+
+        function openWheelSliceForm(sliceType) {
+            const subform = document.getElementById('wheel-slice-subform');
+            const isSalt = sliceType === 'salt';
+            document.getElementById('slice-type-val').value = sliceType;
+            document.getElementById('slice-subform-title').textContent = isSalt ? 'เพิ่มช่อง "เกลือ" ลงในวงล้อ' : 'เพิ่มช่อง "สินค้า/รางวัล" ลงในวงล้อ';
+            document.getElementById('lbl-slice-name').textContent = isSalt ? 'ชื่อเกลือ (เช่น เกลือจ้า / ลองใหม่รอบหน้า)' : 'ชื่อสินค้า/รางวัล';
+            document.getElementById('slice-name-input').value = isSalt ? 'เกลือจ้า' : '';
+            document.getElementById('slice-img-input').value = '';
+            document.getElementById('slice-weight-input').value = isSalt ? '50' : '10';
+            document.getElementById('slice-secret-input').value = '';
+            document.getElementById('slice-secret-wrapper').classList.toggle('hidden', isSalt);
+            subform.classList.remove('hidden');
+        }
+
+        function closeWheelSliceForm() {
+            document.getElementById('wheel-slice-subform').classList.add('hidden');
+        }
+
+        function addSliceToWheelDraft() {
+            const type = document.getElementById('slice-type-val').value;
+            const name = document.getElementById('slice-name-input').value.trim();
+            const image = document.getElementById('slice-img-input').value.trim();
+            const weight = Math.max(1, parseInt(document.getElementById('slice-weight-input').value, 10) || 10);
+            const secret = document.getElementById('slice-secret-input').value.trim();
+
+            if (!name) {
+                showToast('กรุณากรอกชื่อรายการในวงล้อ', 'error');
+                return;
+            }
+            if (type === 'prize' && !secret) {
+                showToast('กรุณากรอกรายละเอียด/ข้อมูลลับของรางวัลที่จะเห็นตอนสุ่มได้', 'error');
+                return;
+            }
+
+            wheelDraftSlices.push({
+                id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                type,
+                name,
+                image,
+                weight,
+                secret: type === 'prize' ? secret : '',
+                claimed: false
+            });
+
+            renderWheelDraftList();
+            closeWheelSliceForm();
+            showToast(`เพิ่ม "${name}" ลงในวงล้อแล้ว`, 'success');
+        }
+
+        function removeSliceFromWheelDraft(index) {
+            wheelDraftSlices.splice(index, 1);
+            renderWheelDraftList();
+        }
+
+        function renderWheelDraftList() {
+            document.getElementById('wheel-draft-count').textContent = wheelDraftSlices.length;
+            const list = document.getElementById('wheel-draft-list');
+            if (!list) return;
+            if (wheelDraftSlices.length === 0) {
+                list.innerHTML = `<p class="text-[11px] opacity-60 text-center py-3 bg-black/20 rounded-xl">ยังไม่มีช่องในวงล้อ กดปุ่ม "+ เพิ่มเกลือ" หรือ "+ เพิ่มสินค้า/รางวัล" ด้านบน</p>`;
+                return;
+            }
+            list.innerHTML = wheelDraftSlices.map((sl, idx) => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/30 border ${sl.type === 'prize' ? 'border-amber-500/30' : 'border-white/10'} text-xs">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${sl.type === 'prize' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-600/40 text-slate-300'}">
+                                ${sl.type === 'prize' ? 'รางวัล' : 'เกลือ'}
+                            </span>
+                            <span class="font-bold truncate">${escapeHtml(sl.name)}</span>
+                            <span class="text-[10px] opacity-60">(โอกาส: ${sl.weight})</span>
+                        </div>
+                        ${sl.type === 'prize' ? `<p class="text-[10px] text-rose-400 font-mono truncate mt-0.5"><i class="fa-solid fa-lock"></i> ${escapeHtml(sl.secret)}</p>` : ''}
+                    </div>
+                    <button type="button" onclick="removeSliceFromWheelDraft(${idx})" class="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function handleSaveProduct(e) {
+            e.preventDefault();
+
+            if (db.categories.length === 0) {
+                showToast('กรุณาสร้างหมวดหมู่สินค้าก่อนเพิ่มสินค้า', 'warning');
+                return;
+            }
+
+            const editId = document.getElementById('edit-prod-id').value;
+            const type = document.getElementById('prod-type-input').value || 'direct';
+            const categoryId = document.getElementById('prod-cat-select').value;
+            const name = document.getElementById('prod-name-input').value.trim();
+            const priceRaw = document.getElementById('prod-price-input').value;
+            const price = Number(priceRaw);
+            const image = document.getElementById('prod-img-input').value.trim();
+            const description = document.getElementById('prod-desc-input').value.trim();
+
+            if (!categoryId || !db.categories.some(c => c.id === categoryId)) {
+                showToast('กรุณาเลือกหมวดหมู่สินค้าให้ถูกต้อง', 'error');
+                return;
+            }
+            if (!name) {
+                showToast('กรุณากรอกชื่อสินค้า', 'error');
+                return;
+            }
+            if (priceRaw === '' || isNaN(price) || price < 0) {
+                showToast('กรุณากรอกราคาเป็นตัวเลขที่ถูกต้อง (0 ขึ้นไป)', 'error');
+                return;
+            }
+            if (!image) {
+                showToast('กรุณาใส่ลิงก์รูปภาพหรืออัปโหลดรูปภาพสินค้า', 'error');
+                return;
+            }
+            if (!description) {
+                showToast('กรุณากรอกรายละเอียดทั่วไปของสินค้า', 'error');
+                return;
+            }
+
+            if (type === 'direct') {
+                const secret = document.getElementById('prod-secret-input').value.trim();
+                if (!secret) {
+                    showToast('กรุณากรอกข้อมูลลับที่จะได้รับตอนซื้อ (เช่น ID:Pass)', 'error');
+                    return;
+                }
+
+                if (editId) {
+                    const prod = db.products.find(p => p.id === editId);
+                    if (prod) {
+                        prod.type = 'direct';
+                        prod.categoryId = categoryId;
+                        prod.name = name;
+                        prod.price = price;
+                        prod.image = image;
+                        prod.description = description;
+                        prod.secret = secret;
+                        delete prod.wheelItems;
+                        showToast('แก้ไขสินค้าเรียบร้อยแล้ว', 'success');
+                        sendDiscordLog('แก้ไขสินค้า', `แก้ไขสินค้า **${name}** (ราคา ${price} พ้อย)`, 15105570);
+                    }
+                } else {
+                    const newProduct = {
+                        id: 'prod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        type: 'direct',
+                        categoryId,
+                        name,
+                        price,
+                        image,
+                        description,
+                        secret,
+                        sold: false,
+                        soldTo: null,
+                        createdAt: new Date().toISOString()
+                    };
+                    db.products.push(newProduct);
+                    showToast(`เพิ่มสินค้า "${name}" ลงในหมวดหมู่สำเร็จ!`, 'success');
+                    sendDiscordLog('เพิ่มสินค้าใหม่', `เพิ่มสินค้า **${name}** ราคา **${price}** พ้อย`, 3066993);
+                }
+            } else {
+                // โหมดสินค้าแบบวงล้อ
+                if (wheelDraftSlices.length < 2) {
+                    showToast('กรุณาเพิ่มรายการในวงล้ออย่างน้อย 2 ช่อง (เกลือหรือรางวัล)', 'error');
+                    return;
+                }
+                const hasAnyPrize = wheelDraftSlices.some(s => s.type === 'prize');
+                if (!hasAnyPrize) {
+                    showToast('วงล้อต้องมี "สินค้า/รางวัล" อย่างน้อย 1 รายการ', 'error');
+                    return;
+                }
+
+                const clonedSlices = JSON.parse(JSON.stringify(wheelDraftSlices));
+
+                if (editId) {
+                    const prod = db.products.find(p => p.id === editId);
+                    if (prod) {
+                        prod.type = 'wheel';
+                        prod.categoryId = categoryId;
+                        prod.name = name;
+                        prod.price = price;
+                        prod.image = image;
+                        prod.description = description;
+                        prod.wheelItems = clonedSlices;
+                        delete prod.secret;
+                        showToast('แก้ไขตู้วงล้อเรียบร้อยแล้ว', 'success');
+                        sendDiscordLog('แก้ไขตู้วงล้อสุ่ม', `แก้ไขวงล้อ **${name}** (${clonedSlices.length} ช่อง)`, 15105570);
+                    }
+                } else {
+                    const newWheel = {
+                        id: 'wheel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        type: 'wheel',
+                        categoryId,
+                        name,
+                        price,
+                        image,
+                        description,
+                        wheelItems: clonedSlices,
+                        createdAt: new Date().toISOString()
+                    };
+                    db.products.push(newWheel);
+                    showToast(`สร้างวงล้อสุ่ม "${name}" เรียบร้อยแล้ว!`, 'success');
+                    sendDiscordLog('เพิ่มวงล้อสุ่มใหม่', `สร้างวงล้อ **${name}** ค่าสุ่ม **${price}** พ้อย`, 3066993);
+                }
+            }
+
+            saveDatabase();
+            resetProductForm();
+            renderAdminProducts();
+            renderStoreCategories();
+            renderStoreProducts();
+        }
+
+        function editProduct(id) {
+            const prod = db.products.find(p => p.id === id);
+            if (!prod) return;
+
+            syncProductCategoryDropdown();
+            document.getElementById('edit-prod-id').value = prod.id;
+            document.getElementById('prod-cat-select').value = prod.categoryId;
+            document.getElementById('prod-name-input').value = prod.name;
+            document.getElementById('prod-price-input').value = prod.price;
+            document.getElementById('prod-img-input').value = prod.image;
+            document.getElementById('prod-desc-input').value = prod.description;
+
+            const type = prod.type || 'direct';
+            switchProductFormType(type);
+
+            if (type === 'direct') {
+                document.getElementById('prod-secret-input').value = prod.secret || '';
+                wheelDraftSlices = [];
+            } else {
+                wheelDraftSlices = JSON.parse(JSON.stringify(prod.wheelItems || []));
+                renderWheelDraftList();
+            }
+
+            document.getElementById('prod-form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> แก้ไขรายการสินค้า`;
+            document.getElementById('btn-cancel-prod-edit').classList.remove('hidden');
+        }
+
+        function resetProductForm() {
+            document.getElementById('edit-prod-id').value = '';
+            document.getElementById('prod-name-input').value = '';
+            document.getElementById('prod-price-input').value = '';
+            document.getElementById('prod-img-input').value = '';
+            document.getElementById('prod-desc-input').value = '';
+            document.getElementById('prod-secret-input').value = '';
+            wheelDraftSlices = [];
+            renderWheelDraftList();
+            closeWheelSliceForm();
+            switchProductFormType('direct');
+            document.getElementById('prod-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-theme"></i> เพิ่มสินค้าใหม่`;
+            document.getElementById('btn-cancel-prod-edit').classList.add('hidden');
+            syncProductCategoryDropdown();
+        }
+
+        function deleteProduct(id) {
+            const prod = db.products.find(p => p.id === id);
+            if (!prod) return;
+            openGenericConfirm('ลบรายการสินค้า?', `คุณต้องการลบ "${prod.name}" ออกจากระบบใช่หรือไม่?`, () => {
+                db.products = db.products.filter(p => p.id !== id);
+                saveDatabase();
+                renderAdminProducts();
+                renderStoreCategories();
+                renderStoreProducts();
+                showToast('ลบสินค้าเรียบร้อยแล้ว', 'info');
+                sendDiscordLog('ลบสินค้า', `ลบรายการ **${prod.name}**`, 15158332);
+            });
+        }
+
+        function renderAdminProducts() {
+            const container = document.getElementById('admin-products-list');
+            if (!container) return;
+
+            if (db.products.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 opacity-60 text-sm">ยังไม่มีสินค้าในระบบ กรอกข้อมูลทางด้านซ้ายเพื่อเพิ่มสินค้าได้เลย</div>`;
+                return;
+            }
+
+            container.innerHTML = db.products.slice().reverse().map(prod => {
+                const cat = db.categories.find(c => c.id === prod.categoryId);
+                const catName = cat ? cat.name : 'ไม่ระบุหมวดหมู่';
+                const isWheel = prod.type === 'wheel';
+
+                let statusBadge = '';
+                let extraInfo = '';
+
+                if (isWheel) {
+                    const prizes = (prod.wheelItems || []).filter(i => i.type === 'prize');
+                    const remPrizes = prizes.filter(i => !i.claimed).length;
+                    statusBadge = remPrizes > 0
+                        ? `<span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold">วงล้อสุ่ม (เหลือรางวัล ${remPrizes}/${prizes.length})</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-gray-600/40 text-gray-300 text-[10px] font-bold">วงล้อสุ่ม (สินค้าหมด)</span>`;
+                    extraInfo = `<p class="text-[11px] opacity-65 mt-0.5">ช่องทั้งหมด ${(prod.wheelItems || []).length} ช่อง</p>`;
+                } else {
+                    statusBadge = prod.sold
+                        ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">ขายแล้ว (${escapeHtml(prod.soldTo || '-')})</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">พร้อมขาย</span>`;
+                    extraInfo = `<p class="text-[11px] text-rose-400 font-mono truncate mt-0.5"><i class="fa-solid fa-lock"></i> ${escapeHtml(prod.secret)}</p>`;
+                }
+
+                return `
+                    <div class="p-3 rounded-xl bg-black/30 border border-white/10 flex items-center gap-3">
+                        <img src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.name)}" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 border border-white/10" onerror="this.src='https://placehold.co/200x200/1e293b/ffffff?text=ITEM'">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                                <span class="px-2 py-0.5 rounded bg-theme/20 text-theme text-[10px] font-bold">${escapeHtml(catName)}</span>
+                                ${statusBadge}
+                            </div>
+                            <h4 class="font-bold text-sm truncate">${escapeHtml(prod.name)}</h4>
+                            <p class="text-xs text-amber-400 font-bold">${Number(prod.price).toLocaleString()} พ้อย</p>
+                            ${extraInfo}
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-1.5">
+                            <button onclick="editProduct('${prod.id}')" class="p-2 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500 hover:text-white text-xs" title="แก้ไข">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteProduct('${prod.id}')" class="p-2 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white text-xs" title="ลบ">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 8. หน้าร้านค้า (Storefront) & การซื้อสินค้าปกติ
+        // ==========================================
+        function filterByCategory(catId) {
+            selectedCategoryFilter = catId;
+            const btnAll = document.getElementById('btn-filter-all');
+            if (btnAll) {
+                btnAll.className = catId === 'all'
+                    ? 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-theme text-white shadow-theme transition-all'
+                    : 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white transition-all';
+            }
+            renderStoreCategories();
+            renderStoreProducts();
+        }
+
+        function renderStoreCategories() {
+            const grid = document.getElementById('store-categories-grid');
+            if (!grid) return;
+
+            // อัปเดตตัวเลขสถิติบน Hero
+            document.getElementById('stat-total-cats').textContent = db.categories.length;
+            let availableCount = 0;
+            let soldCount = 0;
+            db.products.forEach(p => {
+                if (p.type === 'wheel') {
+                    const prizes = (p.wheelItems || []).filter(i => i.type === 'prize');
+                    availableCount += prizes.filter(i => !i.claimed).length;
+                    soldCount += prizes.filter(i => i.claimed).length;
+                } else {
+                    if (p.sold) soldCount++;
+                    else availableCount++;
+                }
+            });
+            document.getElementById('stat-available-items').textContent = availableCount;
+            document.getElementById('stat-sold-items').textContent = soldCount;
+
+            if (db.categories.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full card-surface rounded-2xl p-8 text-center opacity-70">
+                        <i class="fa-solid fa-folder-open text-3xl text-theme mb-2"></i>
+                        <p class="text-sm font-medium">ยังไม่มีหมวดหมู่สินค้าในขณะนี้</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = db.categories.map(cat => {
+                const isSelected = selectedCategoryFilter === cat.id;
+                const itemCount = db.products.filter(p => p.categoryId === cat.id).length;
+                return `
+                    <div onclick="filterByCategory('${cat.id}')" class="cursor-pointer group relative h-36 rounded-2xl overflow-hidden border-2 transition-all ${isSelected ? 'border-theme shadow-theme scale-[1.01]' : 'border-white/10 hover:border-theme/60'}">
+                        <img src="${escapeHtml(cat.banner)}" alt="${escapeHtml(cat.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/600x250/1e293b/ffffff?text=${encodeURIComponent(cat.name)}'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-4">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-lg font-bold text-white">${escapeHtml(cat.name)}</h4>
+                                <span class="px-2.5 py-1 rounded-lg bg-theme text-white text-xs font-bold">${itemCount} รายการ</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStoreProducts() {
+            const grid = document.getElementById('store-products-grid');
+            const titleEl = document.getElementById('current-category-title');
+            if (!grid) return;
+
+            const search = (document.getElementById('store-search-input')?.value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('store-type-filter')?.value || 'all';
+
+            if (selectedCategoryFilter === 'all') {
+                titleEl.textContent = 'รายการสินค้าทั้งหมด';
+            } else {
+                const cat = db.categories.find(c => c.id === selectedCategoryFilter);
+                titleEl.textContent = cat ? `หมวดหมู่: ${cat.name}` : 'รายการสินค้า';
+            }
+
+            let items = db.products.filter(p => {
+                if (selectedCategoryFilter !== 'all' && p.categoryId !== selectedCategoryFilter) return false;
+                if (typeFilter === 'direct' && (p.type || 'direct') !== 'direct') return false;
+                if (typeFilter === 'wheel' && p.type !== 'wheel') return false;
+                if (search && !p.name.toLowerCase().includes(search) && !p.description.toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            if (items.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full card-surface rounded-2xl p-12 text-center opacity-70">
+                        <i class="fa-solid fa-box-open text-4xl text-theme mb-3"></i>
+                        <p class="text-base font-bold">ยังไม่มีสินค้าในหมวดหมู่นี้</p>
+                        <p class="text-xs mt-1">แอดมินสามารถเพิ่มสินค้าได้ในเมนูตั้งค่าหลังบ้าน</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = items.map(prod => {
+                const cat = db.categories.find(c => c.id === prod.categoryId);
+                const catName = cat ? cat.name : 'ทั่วไป';
+                const isWheel = prod.type === 'wheel';
+
+                if (isWheel) {
+                    const prizes = (prod.wheelItems || []).filter(i => i.type === 'prize');
+                    const remainingPrizes = prizes.filter(i => !i.claimed).length;
+                    const isOutOfStock = remainingPrizes === 0;
+
+                    return `
+                        <div class="card-surface rounded-2xl overflow-hidden flex flex-col justify-between group">
+                            <div>
+                                <div class="relative h-44 overflow-hidden bg-black/40">
+                                    <img src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${isOutOfStock ? 'grayscale opacity-60' : ''}" onerror="this.src='https://placehold.co/400x300/1e293b/ffffff?text=WHEEL'">
+                                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-xs font-bold text-theme border border-theme/40">
+                                        ${escapeHtml(catName)}
+                                    </span>
+                                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-purple-600/90 text-white text-xs font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-dharmachakra"></i> วงล้อสุ่ม
+                                    </span>
+                                </div>
+                                <div class="p-4">
+                                    <div class="flex items-center justify-between text-xs mb-1">
+                                        <span class="${isOutOfStock ? 'text-gray-400 font-bold' : 'text-emerald-400 font-semibold'}">
+                                            ${isOutOfStock ? '● สินค้าหมด' : `● เหลือรางวัล ${remainingPrizes} ชิ้น`}
+                                        </span>
+                                        <span class="font-bold text-amber-400"><i class="fa-solid fa-coins"></i> ${Number(prod.price).toLocaleString()} พ้อย</span>
+                                    </div>
+                                    <h4 class="font-bold text-base line-clamp-1">${escapeHtml(prod.name)}</h4>
+                                    <p class="text-xs opacity-70 mt-1 line-clamp-2">${escapeHtml(prod.description)}</p>
+                                </div>
+                            </div>
+                            <div class="p-4 pt-0">
+                                <button onclick="openWheelModal('${prod.id}')" ${isOutOfStock ? 'disabled' : ''} class="w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${isOutOfStock ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-80' : 'btn-gaming text-white'}">
+                                    <i class="fa-solid fa-dharmachakra"></i> ${isOutOfStock ? 'สินค้าหมด' : 'เข้าเล่นวงล้อสุ่ม'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // สินค้าซื้อปกติ (ไม่แสดงข้อมูลลับในหน้านี้เด็ดขาด)
+                    const isSold = Boolean(prod.sold);
+                    return `
+                        <div class="card-surface rounded-2xl overflow-hidden flex flex-col justify-between group">
+                            <div>
+                                <div class="relative h-44 overflow-hidden bg-black/40">
+                                    <img src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${isSold ? 'grayscale opacity-60' : ''}" onerror="this.src='https://placehold.co/400x300/1e293b/ffffff?text=GAME+ID'">
+                                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-xs font-bold text-theme border border-theme/40">
+                                        ${escapeHtml(catName)}
+                                    </span>
+                                    ${isSold ? `<div class="absolute inset-0 bg-black/60 flex items-center justify-center"><span class="px-4 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-sm -rotate-6 shadow-lg">ขายแล้ว</span></div>` : ''}
+                                </div>
+                                <div class="p-4">
+                                    <div class="flex items-center justify-between text-xs mb-1">
+                                        <span class="${isSold ? 'text-rose-400 font-bold' : 'text-emerald-400 font-semibold'}">
+                                            ${isSold ? '● สินค้าหมด' : '● พร้อมส่งทันที'}
+                                        </span>
+                                        <span class="font-bold text-amber-400"><i class="fa-solid fa-coins"></i> ${Number(prod.price).toLocaleString()} พ้อย</span>
+                                    </div>
+                                    <h4 class="font-bold text-base line-clamp-1">${escapeHtml(prod.name)}</h4>
+                                    <p class="text-xs opacity-70 mt-1 line-clamp-2">${escapeHtml(prod.description)}</p>
+                                </div>
+                            </div>
+                            <div class="p-4 pt-0">
+                                <button onclick="openConfirmBuyModal('${prod.id}')" ${isSold ? 'disabled' : ''} class="w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${isSold ? 'bg-gray-600 text-gray-300 cursor-not-allowed opacity-80' : 'btn-gaming text-white'}">
+                                    <i class="fa-solid fa-cart-shopping"></i> ${isSold ? 'สินค้าหมดแล้ว' : 'สั่งซื้อสินค้านี้'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function openConfirmBuyModal(prodId) {
+            if (!currentUser) {
+                showToast('กรุณาเข้าสู่ระบบก่อนสั่งซื้อสินค้า', 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const prod = db.products.find(p => p.id === prodId);
+            if (!prod || prod.sold) {
+                showToast('สินค้านี้ถูกจำหน่ายไปแล้ว', 'error');
+                return;
+            }
+            const cat = db.categories.find(c => c.id === prod.categoryId);
+            document.getElementById('buy-modal-img').src = prod.image;
+            document.getElementById('buy-modal-cat').textContent = cat ? cat.name : 'ทั่วไป';
+            document.getElementById('buy-modal-name').textContent = prod.name;
+            document.getElementById('buy-modal-desc').textContent = prod.description;
+            document.getElementById('buy-modal-price').textContent = Number(prod.price).toLocaleString();
+
+            const btn = document.getElementById('btn-execute-buy');
+            btn.onclick = () => executeDirectPurchase(prod.id);
+            document.getElementById('modal-confirm-buy').classList.remove('hidden');
+        }
+
+        function executeDirectPurchase(prodId) {
+            if (!currentUser) return;
+            const user = db.users.find(u => u.id === currentUser.id);
+            const prod = db.products.find(p => p.id === prodId);
+
+            if (!user || !prod || prod.sold) {
+                showToast('ไม่สามารถทำรายการได้ สินค้าอาจถูกซื้อไปแล้ว', 'error');
+                closeModal('modal-confirm-buy');
+                return;
+            }
+            if (user.points < prod.price) {
+                showToast('พ้อยของคุณไม่เพียงพอ กรุณาเติมพ้อยก่อน', 'error');
+                closeModal('modal-confirm-buy');
+                switchPage('topup');
+                return;
+            }
+
+            user.points -= prod.price;
+            prod.sold = true;
+            prod.soldTo = user.username;
+
+            const cat = db.categories.find(c => c.id === prod.categoryId);
+            db.purchases.unshift({
+                id: 'pur_' + Date.now(),
+                userId: user.id,
+                username: user.username,
+                sourceType: 'direct',
+                categoryName: cat ? cat.name : 'ทั่วไป',
+                itemName: prod.name,
+                price: prod.price,
+                secretData: prod.secret,
+                isSalt: false,
+                purchasedAt: new Date().toLocaleString('th-TH')
+            });
+
+            saveDatabase();
+            saveSession(user);
+            updateAuthUI();
+            closeModal('modal-confirm-buy');
+            renderStoreCategories();
+            renderStoreProducts();
+
+            showToast('สั่งซื้อสำเร็จ! ระบบได้ส่งข้อมูลสินค้าไปยังประวัติการซื้อแล้ว', 'success');
+            sendDiscordLog('สั่งซื้อสินค้าสำเร็จ', `ผู้ใช้ **${user.username}** ซื้อ **${prod.name}** ราคา **${prod.price}** พ้อย`, 3066993);
+            switchPage('history');
+        }
+
+        // ==========================================
+        // 9. ระบบวงล้อสุ่มรางวัล (Gacha Wheel Logic)
+        // ==========================================
+        function openWheelModal(prodId) {
+            if (!currentUser) {
+                showToast('กรุณาเข้าสู่ระบบก่อนเล่นวงล้อสุ่ม', 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const prod = db.products.find(p => p.id === prodId && p.type === 'wheel');
+            if (!prod) return;
+
+            activeWheelProduct = prod;
+            currentWheelAngle = 0;
+            isWheelSpinning = false;
+
+            const cat = db.categories.find(c => c.id === prod.categoryId);
+            document.getElementById('wheel-modal-cat').textContent = cat ? cat.name : 'วงล้อสุ่ม';
+            document.getElementById('wheel-modal-title').textContent = prod.name;
+            document.getElementById('wheel-modal-desc').textContent = prod.description;
+            document.getElementById('wheel-modal-price').textContent = Number(prod.price).toLocaleString();
+
+            refreshWheelModalState();
+            drawGachaWheel(0);
+            document.getElementById('modal-gacha-wheel').classList.remove('hidden');
+        }
+
+        function closeWheelModal() {
+            if (isWheelSpinning) return;
+            closeModal('modal-gacha-wheel');
+            activeWheelProduct = null;
+        }
+
+        function refreshWheelModalState() {
+            if (!activeWheelProduct) return;
+            const slices = activeWheelProduct.wheelItems || [];
+            const prizes = slices.filter(s => s.type === 'prize');
+            const remainingPrizes = prizes.filter(s => !s.claimed).length;
+            const isOutOfStock = remainingPrizes === 0;
+
+            const badge = document.getElementById('wheel-remaining-prizes-badge');
+            badge.textContent = isOutOfStock ? 'สินค้าหมด' : `เหลือรางวัล ${remainingPrizes}/${prizes.length} ชิ้น`;
+            badge.className = isOutOfStock
+                ? 'text-[11px] font-bold px-2 py-0.5 rounded bg-gray-600/40 text-gray-300'
+                : 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+
+            // แสดงรายการในวงล้อ (ซ่อนข้อมูลลับทั้งหมด)
+            const list = document.getElementById('wheel-items-preview-list');
+            list.innerHTML = slices.map(sl => {
+                const claimedTag = (sl.type === 'prize' && sl.claimed)
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold">ออกไปแล้ว</span>`
+                    : (sl.type === 'prize'
+                        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">รางวัล</span>`
+                        : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-600/40 text-slate-300">เกลือ</span>`);
+                return `
+                    <div class="flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-white/5 ${sl.claimed ? 'opacity-50 line-through' : ''}">
+                        <span class="truncate font-medium">${escapeHtml(sl.name)}</span>
+                        ${claimedTag}
+                    </div>
+                `;
+            }).join('');
+
+            const spinBtn = document.getElementById('btn-spin-wheel');
+            if (isOutOfStock) {
+                spinBtn.disabled = true;
+                spinBtn.className = 'w-full py-3.5 rounded-xl bg-gray-600 text-gray-300 font-bold text-base cursor-not-allowed flex items-center justify-center gap-2 opacity-80';
+                spinBtn.innerHTML = `<i class="fa-solid fa-ban"></i> สินค้าหมด`;
+            } else {
+                spinBtn.disabled = false;
+                spinBtn.className = 'w-full py-3.5 rounded-xl text-white font-bold text-base btn-gaming flex items-center justify-center gap-2';
+                spinBtn.innerHTML = `<i class="fa-solid fa-dharmachakra"></i> หมุนวงล้อสุ่มเลย!`;
+            }
+        }
+
+        function drawGachaWheel(rotationRad) {
+            const canvas = document.getElementById('gacha-wheel-canvas');
+            if (!canvas || !activeWheelProduct) return;
+            const ctx = canvas.getContext('2d');
+            const slices = activeWheelProduct.wheelItems || [];
+            const numSlices = slices.length;
+            if (numSlices === 0) return;
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const radius = cx - 4;
+            const arc = (2 * Math.PI) / numSlices;
+            const palette = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#6366f1', '#14b8a6', '#f43f5e'];
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < numSlices; i++) {
+                const startAngle = rotationRad + i * arc;
+                const endAngle = startAngle + arc;
+                const sl = slices[i];
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, endAngle);
+                ctx.closePath();
+
+                if (sl.type === 'salt') {
+                    ctx.fillStyle = i % 2 === 0 ? '#334155' : '#1e293b';
+                } else if (sl.claimed) {
+                    ctx.fillStyle = '#4b5563';
+                } else {
+                    ctx.fillStyle = palette[i % palette.length];
+                }
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#0f172a';
+                ctx.stroke();
+
+                // วาดข้อความชื่อช่อง
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAngle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px Kanit, sans-serif';
+                const label = sl.name.length > 12 ? sl.name.slice(0, 11) + '…' : sl.name;
+                ctx.fillText(label, radius - 14, 4);
+                ctx.restore();
+            }
+        }
+
+        function spinCurrentWheel() {
+            if (isWheelSpinning || !activeWheelProduct || !currentUser) return;
+
+            const user = db.users.find(u => u.id === currentUser.id);
+            const wheelProd = db.products.find(p => p.id === activeWheelProduct.id);
+            if (!user || !wheelProd) return;
+
+            // ตรวจสอบว่ารางวัลหมดหรือยัง
+            const availableSlices = wheelProd.wheelItems
+                .map((item, idx) => ({ item, idx }))
+                .filter(entry => entry.item.type === 'salt' || !entry.item.claimed);
+
+            const hasAvailablePrize = availableSlices.some(entry => entry.item.type === 'prize');
+            if (!hasAvailablePrize) {
+                refreshWheelModalState();
+                showToast('รางวัลในวงล้อนี้หมดแล้ว!', 'error');
+                return;
+            }
+
+            if (user.points < wheelProd.price) {
+                showToast('พ้อยของคุณไม่เพียงพอสำหรับสุ่มวงล้อ', 'error');
+                return;
+            }
+
+            // หักพ้อยทันที
+            user.points -= wheelProd.price;
+            saveDatabase();
+            saveSession(user);
+            updateAuthUI();
+
+            // สุ่มเลือกช่องตามน้ำหนัก (Weighted Random) เฉพาะช่องที่ยังไม่ถูกเคลม
+            const totalWeight = availableSlices.reduce((sum, e) => sum + (Number(e.item.weight) || 1), 0);
+            let rand = Math.random() * totalWeight;
+            let chosenEntry = availableSlices[0];
+            for (const entry of availableSlices) {
+                rand -= (Number(entry.item.weight) || 1);
+                if (rand <= 0) {
+                    chosenEntry = entry;
+                    break;
+                }
+            }
+
+            isWheelSpinning = true;
+            const spinBtn = document.getElementById('btn-spin-wheel');
+            spinBtn.disabled = true;
+            spinBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังหมุนวงล้อ...`;
+
+            const numSlices = wheelProd.wheelItems.length;
+            const arc = (2 * Math.PI) / numSlices;
+            // เข็มชี้อยู่ด้านบน (-Math.PI / 2)
+            const targetSliceCenter = chosenEntry.idx * arc + arc / 2;
+            const targetAngleMod = (-Math.PI / 2 - targetSliceCenter) % (2 * Math.PI);
+            const extraSpins = 6 * 2 * Math.PI;
+            const startAngle = currentWheelAngle;
+            let delta = targetAngleMod - (startAngle % (2 * Math.PI));
+            if (delta < 0) delta += 2 * Math.PI;
+            const finalAngle = startAngle + extraSpins + delta;
+
+            const duration = 3600;
+            const startTime = performance.now();
+
+            function animateSpin(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // Ease out cubic
+                const ease = 1 - Math.pow(1 - progress, 3);
+                currentWheelAngle = startAngle + (finalAngle - startAngle) * ease;
+                drawGachaWheel(currentWheelAngle);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateSpin);
+                } else {
+                    isWheelSpinning = false;
+                    finalizeWheelResult(user, wheelProd, chosenEntry.idx);
+                }
+            }
+
+            requestAnimationFrame(animateSpin);
+        }
+
+        function finalizeWheelResult(user, wheelProd, sliceIdx) {
+            const wonSlice = wheelProd.wheelItems[sliceIdx];
+            const isPrize = wonSlice.type === 'prize';
+
+            if (isPrize) {
+                wonSlice.claimed = true;
+            }
+
+            const cat = db.categories.find(c => c.id === wheelProd.categoryId);
+            db.purchases.unshift({
+                id: 'spin_' + Date.now(),
+                userId: user.id,
+                username: user.username,
+                sourceType: 'wheel',
+                categoryName: cat ? cat.name : 'วงล้อสุ่ม',
+                itemName: `${wheelProd.name} → ${wonSlice.name}`,
+                price: wheelProd.price,
+                secretData: isPrize ? wonSlice.secret : '',
+                isSalt: !isPrize,
+                purchasedAt: new Date().toLocaleString('th-TH')
+            });
+
+            saveDatabase();
+            activeWheelProduct = wheelProd;
+            refreshWheelModalState();
+            drawGachaWheel(currentWheelAngle);
+            renderStoreCategories();
+            renderStoreProducts();
+            renderAdminProducts();
+
+            // แสดง Modal ผลลัพธ์
+            const iconBox = document.getElementById('wheel-result-icon-box');
+            const heading = document.getElementById('wheel-result-heading');
+            const itemNameEl = document.getElementById('wheel-result-item-name');
+            const secretBox = document.getElementById('wheel-result-secret-box');
+            const secretText = document.getElementById('wheel-result-secret-text');
+
+            if (isPrize) {
+                iconBox.className = 'w-20 h-20 rounded-2xl mx-auto mb-4 flex items-center justify-center text-4xl bg-amber-500/20 text-amber-400 border border-amber-500/40';
+                iconBox.innerHTML = `<i class="fa-solid fa-trophy"></i>`;
+                heading.textContent = 'ยินดีด้วย! คุณได้รับรางวัล';
+                itemNameEl.textContent = wonSlice.name;
+                secretText.textContent = wonSlice.secret;
+                secretBox.classList.remove('hidden');
+                sendDiscordLog('สุ่มวงล้อได้รางวัล!', `ผู้ใช้ **${user.username}** สุ่มตู้ **${wheelProd.name}** ได้รับ **${wonSlice.name}**`, 15844367);
+            } else {
+                iconBox.className = 'w-20 h-20 rounded-2xl mx-auto mb-4 flex items-center justify-center text-4xl bg-slate-600/30 text-slate-300 border border-slate-500/40';
+                iconBox.innerHTML = `<i class="fa-solid fa-cube"></i>`;
+                heading.textContent = 'เสียใจด้วย รอบนี้ได้เกลือ!';
+                itemNameEl.textContent = wonSlice.name;
+                secretBox.classList.add('hidden');
+                secretText.textContent = '';
+                sendDiscordLog('สุ่มวงล้อ (ได้เกลือ)', `ผู้ใช้ **${user.username}** สุ่มตู้ **${wheelProd.name}** ได้ **${wonSlice.name}**`, 9807270);
+            }
+
+            document.getElementById('modal-wheel-result').classList.remove('hidden');
+        }
+
+        function copyWheelResultSecret() {
+            const text = document.getElementById('wheel-result-secret-text').textContent;
+            copyTextToClipboard(text);
+        }
+
+        // ==========================================
+        // 10. ระบบโค้ดเติมเงิน (Redeem Code)
+        // ==========================================
+        function generateRandomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 8; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('new-code-str').value = code;
+        }
+
+        function handleCreateRedeemCode(e) {
+            e.preventDefault();
+            const code = document.getElementById('new-code-str').value.trim().toUpperCase();
+            const points = parseInt(document.getElementById('new-code-points').value, 10);
+            const maxUses = parseInt(document.getElementById('new-code-max').value, 10);
+
+            if (!code || isNaN(points) || points <= 0 || isNaN(maxUses) || maxUses <= 0) {
+                showToast('กรุณากรอกข้อมูลโค้ดให้ครบถ้วนและถูกต้อง', 'error');
+                return;
+            }
+            if (db.redeemCodes.some(c => c.code === code)) {
+                showToast('รหัสโค้ดนี้มีอยู่ในระบบแล้ว', 'error');
+                return;
+            }
+
+            db.redeemCodes.unshift({
+                id: 'code_' + Date.now(),
+                code,
+                points,
+                maxUses,
+                usedCount: 0,
+                usedBy: []
+            });
+            saveDatabase();
+            e.target.reset();
+            document.getElementById('new-code-max').value = '1';
+            renderAdminCodes();
+            showToast(`สร้างโค้ด ${code} (${points} พ้อย) สำเร็จ!`, 'success');
+            sendDiscordLog('สร้างโค้ดเติมพ้อย', `โค้ด \`${code}\` มูลค่า **${points}** พ้อย (ใช้ได้ ${maxUses} ครั้ง)`, 3066993);
+        }
+
+        function deleteRedeemCode(id) {
+            db.redeemCodes = db.redeemCodes.filter(c => c.id !== id);
+            saveDatabase();
+            renderAdminCodes();
+            showToast('ลบโค้ดเรียบร้อยแล้ว', 'info');
+        }
+
+        function renderAdminCodes() {
+            const list = document.getElementById('admin-codes-list');
+            if (!list) return;
+            if (db.redeemCodes.length === 0) {
+                list.innerHTML = `<p class="text-center py-8 opacity-60 text-sm">ยังไม่มีโค้ดเติมเงินในระบบ</p>`;
+                return;
+            }
+            list.innerHTML = db.redeemCodes.map(c => {
+                const isExhausted = c.usedCount >= c.maxUses;
+                return `
+                    <div class="p-3.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-base text-theme">${escapeHtml(c.code)}</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isExhausted ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">
+                                    ใช้แล้ว ${c.usedCount}/${c.maxUses} ครั้ง
+                                </span>
+                            </div>
+                            <p class="text-xs text-amber-400 font-semibold mt-0.5">มูลค่า: ${Number(c.points).toLocaleString()} พ้อย</p>
+                        </div>
+                        <button onclick="deleteRedeemCode('${c.id}')" class="p-2 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white text-xs">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleRedeemCode(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast('กรุณาเข้าสู่ระบบก่อนเติมโค้ด', 'warning');
+                openAuthModal('login');
+                return;
+            }
+            const input = document.getElementById('redeem-code-input');
+            const codeStr = input.value.trim().toUpperCase();
+            const codeObj = db.redeemCodes.find(c => c.code === codeStr);
+
+            if (!codeObj) {
+                showToast('ไม่พบรหัสโค้ดนี้ในระบบ', 'error');
+                return;
+            }
+            if (codeObj.usedCount >= codeObj.maxUses) {
+                showToast('โค้ดนี้ถูกใช้งานครบจำนวนครั้งที่กำหนดแล้ว', 'error');
+                return;
+            }
+            if (codeObj.usedBy.includes(currentUser.id)) {
+                showToast('คุณเคยใช้โค้ดนี้ไปแล้ว', 'warning');
+                return;
+            }
+
+            const user = db.users.find(u => u.id === currentUser.id);
+            user.points = (Number(user.points) || 0) + Number(codeObj.points);
+            codeObj.usedCount += 1;
+            codeObj.usedBy.push(user.id);
+
+            saveDatabase();
+            saveSession(user);
+            updateAuthUI();
+            input.value = '';
+            showToast(`เติมโค้ดสำเร็จ! ได้รับ ${Number(codeObj.points).toLocaleString()} พ้อย`, 'success');
+            sendDiscordLog('เติมพ้อยด้วยโค้ด', `ผู้ใช้ **${user.username}** เติมโค้ด \`${codeObj.code}\` ได้รับ **${codeObj.points}** พ้อย`, 3066993);
+        }
+
+        // ==========================================
+        // 11. ประวัติการซื้อ/สุ่ม & คัดลอกข้อมูล
+        // ==========================================
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกข้อมูลไปยังคลิปบอร์ดแล้ว!', 'success');
+            } catch (e) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคลุมดำคัดลอกเอง', 'warning');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function renderPurchaseHistory() {
+            const list = document.getElementById('purchase-history-list');
+            if (!list) return;
+
+            if (!currentUser) {
+                list.innerHTML = `<div class="col-span-full card-surface rounded-2xl p-10 text-center opacity-75">กรุณาเข้าสู่ระบบเพื่อดูประวัติการซื้อและรางวัลของคุณ</div>`;
+                return;
+            }
+
+            const myHistory = db.purchases.filter(p => p.userId === currentUser.id);
+            if (myHistory.length === 0) {
+                list.innerHTML = `<div class="col-span-full card-surface rounded-2xl p-10 text-center opacity-70">ยังไม่มีประวัติการสั่งซื้อหรือการสุ่มวงล้อ</div>`;
+                return;
+            }
+
+            list.innerHTML = myHistory.map((item, index) => {
+                const secretElId = `hist-secret-${index}`;
+                return `
+                    <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${item.sourceType === 'wheel' ? 'bg-purple-500/20 text-purple-300' : 'bg-theme/20 text-theme'}">
+                                    ${item.sourceType === 'wheel' ? 'วงล้อสุ่ม' : 'ซื้อสินค้าปกติ'} • ${escapeHtml(item.categoryName)}
+                                </span>
+                                <span class="text-[11px] opacity-60">${escapeHtml(item.purchasedAt)}</span>
+                            </div>
+                            <h4 class="font-bold text-base">${escapeHtml(item.itemName)}</h4>
+                            <p class="text-xs text-amber-400 font-semibold mt-0.5">จ่ายไป: ${Number(item.price).toLocaleString()} พ้อย</p>
+                        </div>
+
+                        ${item.isSalt
+                            ? `<div class="p-3 rounded-xl bg-slate-800/60 border border-slate-600/40 text-xs text-slate-300 text-center">รายการนี้เป็นเกลือ ไม่มีข้อมูลไอดี</div>`
+                            : `<div class="p-3.5 rounded-xl bg-black/40 border border-emerald-500/30 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-key"></i> ข้อมูลสินค้าที่ได้รับ:</span>
+                                    <button onclick="copyTextToClipboard(document.getElementById('${secretElId}').textContent)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                                        <i class="fa-regular fa-copy"></i> คัดลอก
+                                    </button>
+                                </div>
+                                <pre id="${secretElId}" class="text-xs font-mono text-emerald-200 whitespace-pre-wrap break-all bg-black/50 p-2.5 rounded-lg border border-white/10 select-all">${escapeHtml(item.secretData)}</pre>
+                            </div>`
+                        }
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 12. บันทึกกิจกรรม (Logs) & รีเซ็ตระบบ
+        // ==========================================
+        function renderAdminLogs() {
+            const list = document.getElementById('admin-logs-list');
+            if (!list) return;
+            if (db.logs.length === 0) {
+                list.innerHTML = `<p class="text-center py-6 opacity-60">ยังไม่มีบันทึกกิจกรรม</p>`;
+                return;
+            }
+            list.innerHTML = db.logs.map(l => `
+                <div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <div>
+                        <span class="font-bold text-theme">[${escapeHtml(l.title)}]</span>
+                        <span class="opacity-90">${escapeHtml(l.description.replace(/\*\*/g, '').replace(/`/g, ''))}</span>
+                    </div>
+                    <span class="text-[10px] opacity-60 whitespace-nowrap">${escapeHtml(l.actor)} • ${escapeHtml(l.time)}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearSystemLogs() {
+            db.logs = [];
+            saveDatabase();
+            renderAdminLogs();
+            showToast('ล้างประวัติ Log เรียบร้อยแล้ว', 'info');
+        }
+
+        function openGenericConfirm(title, msg, onConfirm) {
+            document.getElementById('generic-confirm-title').textContent = title;
+            document.getElementById('generic-confirm-msg').textContent = msg;
+            const yesBtn = document.getElementById('generic-confirm-yes-btn');
+            yesBtn.onclick = () => {
+                closeModal('modal-generic-confirm');
+                onConfirm();
+            };
+            document.getElementById('modal-generic-confirm').classList.remove('hidden');
+        }
+
+        function confirmResetAllData() {
+            openGenericConfirm(
+                'ล้างข้อมูลทั้งหมดในเว็บไซต์?',
+                'หมวดหมู่ สินค้า วงล้อ โค้ดเติมเงิน และประวัติทั้งหมดจะถูกลบกลับสู่ค่าเริ่มต้นว่างเปล่า (มีผลกับทุกอุปกรณ์ออนไลน์)',
+                () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    localStorage.removeItem(SESSION_KEY);
+                    db = JSON.parse(JSON.stringify(DEFAULT_DB));
+                    currentUser = null;
+                    saveDatabase();
+                    applyThemeAndSettings();
+                    updateAuthUI();
+                    switchPage('store');
+                    showToast('รีเซ็ตข้อมูลทั้งหมดกลับสู่ค่าเริ่มต้นเรียบร้อยแล้ว', 'success');
+                }
+            );
+        }
+
+        // ผูกฟังก์ชันเข้ากับ window เพื่อให้ inline event handlers (onclick, onsubmit, onchange, oninput) เรียกใช้งานได้ทั้งหมด
+        Object.assign(window, {
+            openAuthModal,
+            switchAuthTab,
+            handleLogin,
+            handleRegister,
+            logoutUser,
+            toggleProfileDropdown,
+            openChangePasswordModal,
+            handleChangePassword,
+            closeModal,
+            switchPage,
+            switchAdminTab,
+            handleFileToInput,
+            saveGeneralSettings,
+            previewThemeColor,
+            applyPresetColor,
+            previewThemeMode,
+            saveThemeSettings,
+            saveWebhookSettings,
+            testDiscordWebhook,
+            handleSaveCategory,
+            editCategory,
+            resetCategoryForm,
+            deleteCategory,
+            switchProductFormType,
+            openWheelSliceForm,
+            closeWheelSliceForm,
+            addSliceToWheelDraft,
+            removeSliceFromWheelDraft,
+            handleSaveProduct,
+            editProduct,
+            resetProductForm,
+            deleteProduct,
+            filterByCategory,
+            renderStoreProducts,
+            openConfirmBuyModal,
+            openWheelModal,
+            closeWheelModal,
+            spinCurrentWheel,
+            copyWheelResultSecret,
+            generateRandomCode,
+            handleCreateRedeemCode,
+            deleteRedeemCode,
+            handleRedeemCode,
+            copyTextToClipboard,
+            clearSystemLogs,
+            confirmResetAllData
+        });
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener('DOMContentLoaded', () => {
+            applyThemeAndSettings();
+            updateAuthUI();
+            syncProductCategoryDropdown();
+            renderStoreCategories();
+            renderStoreProducts();
+            initOnlineSync();
+        });
+    </script>
+</body>
+</html>
